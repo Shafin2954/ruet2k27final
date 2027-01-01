@@ -25,6 +25,7 @@ BANKS = {
 CITY_OFFICE = "CITY"
 # City Notice 1: a document from anyone else has no force.
 RULE_MAKERS = {*BANKS, CITY_OFFICE}
+AT_ONCE = 5  # documents that we fetch and save at the same time
 PATIENCE = 30  # seconds that a case waits for the documents after a start
 log = logging.getLogger(__name__)
 _changing = asyncio.Lock()
@@ -69,9 +70,13 @@ async def prepare_library(city: CityClient) -> int:
             )
         )
     missing = [item for item in await city.documents() if item["id"] not in known]
-    results = await asyncio.gather(
-        *(save_document(city, OUTSIDE_RUNS, item) for item in missing), return_exceptions=True
-    )
+    places = asyncio.Semaphore(AT_ONCE)
+
+    async def save(item: dict[str, Any]) -> None:
+        async with places:
+            await save_document(city, OUTSIDE_RUNS, item)
+
+    results = await asyncio.gather(*(save(item) for item in missing), return_exceptions=True)
     problems = [result for result in results if isinstance(result, BaseException)]
     if problems:
         log.warning("%d of %d bank documents are still missing", len(problems), len(missing))

@@ -4,7 +4,8 @@ import pytest
 from sqlalchemy import text
 
 from app.durable import crash_report
-from app.store import database
+from app.store import database as store
+from app.store.database import transaction
 
 
 class FakeDesk:
@@ -25,10 +26,17 @@ async def test_the_admin_sees_a_case_that_crashed():
 
 async def test_an_outdated_table_stops_the_start(tmp_path):
     url = f"sqlite+aiosqlite:///{(tmp_path / 'old.db').as_posix()}"
-    await database.open_database(url)
-    async with database.transaction() as session:
+    await store.open_database(url)
+    async with store.transaction() as session:
         await session.execute(text("ALTER TABLE cases DROP COLUMN claim"))
-    await database.close_database()
+    await store.close_database()
     with pytest.raises(RuntimeError, match="claim"):
-        await database.open_database(url)
-    await database.close_database()
+        await store.open_database(url)
+    await store.close_database()
+
+
+async def test_a_database_error_does_not_show_the_data(database):  # it ends up in the logs
+    with pytest.raises(Exception) as error:
+        async with transaction() as session:
+            await session.execute(text("INSERT INTO nowhere VALUES (:said)"), {"said": "my secret"})
+    assert "my secret" not in str(error.value)

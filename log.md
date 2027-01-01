@@ -228,12 +228,16 @@ database, and both big problems at judging speed. The speed was fine: 3 to 9 sec
 with less than half of the memory. But all freezes at Doel Wallet were refused.
 
 **Why**
-The program that opens PDF files can only do one file at a time. We gave it many at once. On the fast laptop that went well
-by luck. On the slow computer nine files failed, our task stopped **without telling anybody**, and we worked with an old
-Doel rule, because the letter that replaced it was among the nine. Like a cook who never got the page "recipe changed".
+We saved all 97 bank documents at the same moment. On the slow computer they got in each other's way, and nine were not
+saved. Our task then stopped **without telling anybody**, and we worked with an old Doel rule, because the letter that
+replaced it was among the nine. Like a cook who never got the page "recipe changed".
+
+While looking for the cause we first blamed the program that opens PDF files. It wasn't guilty this time, but our test
+showed that it does break, or even returns wrong text, when it opens several files at once. So we fixed that too.
 
 **What we changed**
-- PDF files are read one at a time. A test reads 300 of them from 12 threads.
+- We save five documents at a time, and read PDF files one at a time. A test reads 300 of them from 12 threads.
+- Database errors in our logs no longer show the data, because that could be what a customer wrote.
 - A document that fails is reported and fetched again, until all are there. A case waits up to 30 seconds for them.
 - If a bank says "this document isn't valid", we look for newer documents before we try again.
 - Documents now remember which city server they came from, so practice documents can't mix with the judges' ones.
