@@ -1,6 +1,4 @@
 import {
-  ArrowLeft,
-  ArrowRight,
   Braces,
   Brain,
   Check,
@@ -13,7 +11,6 @@ import {
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Logo } from '@/components/logo'
-import { Button } from '@/components/ui/button'
 import { SCENES, type Actor, type Scene, type Step } from '@/lib/how-it-works'
 import { cn } from '@/lib/utils'
 
@@ -60,8 +57,6 @@ export function HowItWorks() {
     return () => window.removeEventListener('keydown', onKey)
   }, [move, openScene])
 
-  const first = sceneAt === 0 && stepAt === 0
-  const last = sceneAt === SCENES.length - 1 && stepAt === scene.steps.length - 1
   return (
     <div className="flex min-h-svh flex-col">
       <header className="flex flex-wrap items-center gap-x-8 gap-y-3 bg-ink px-5 py-4 text-ink-foreground sm:px-10">
@@ -88,17 +83,6 @@ export function HowItWorks() {
       <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-8 px-5 py-8 sm:px-10">
         <Picture key={sceneAt} scene={scene} stepAt={stepAt} onPick={setStepAt} />
         <Explanation key={`${sceneAt}-${stepAt}`} step={scene.steps[stepAt]} choicesTitle={scene.choicesTitle} />
-        <footer className="mt-auto flex items-center justify-between gap-4">
-          <p className="hidden text-sm text-muted-foreground sm:block">Use the arrow keys, or click a step.</p>
-          <div className="flex gap-2">
-            <Button variant="outline" size="lg" disabled={first} onClick={() => move(-1)}>
-              <ArrowLeft aria-hidden /> Back
-            </Button>
-            <Button size="lg" disabled={last} onClick={() => move(1)}>
-              Next <ArrowRight aria-hidden />
-            </Button>
-          </div>
-        </footer>
       </main>
     </div>
   )
