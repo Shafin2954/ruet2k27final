@@ -1,17 +1,17 @@
 import { Background, Controls, MarkerType, ReactFlow, type Edge, type Node } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import { useMemo } from 'react'
-import { cityClock, taka } from '@/lib/format'
+import { BANKS, cityClock, taka } from '@/lib/format'
 import type { Freeze, MoneyMapData } from '@/lib/types'
 
-const COLUMN = 225
-const ROW = 100
+const COLUMN = 260
+const ROW = 125
 
 /** Who sent the stolen money to whom. Columns are steps away from the victim. */
 export function MoneyMap({ map, freezes }: { map: MoneyMapData; freezes: Freeze[] }) {
   const { nodes, edges } = useMemo(() => layOut(map, freezes), [map, freezes])
   return (
-    <div className="h-80 w-full">
+    <div className="h-96 w-full">
       <ReactFlow
         nodes={nodes}
         edges={edges}
@@ -19,6 +19,8 @@ export function MoneyMap({ map, freezes }: { map: MoneyMapData; freezes: Freeze[
         fitView
         fitViewOptions={{ maxZoom: 1, padding: 0.06 }}
         nodesConnectable={false}
+        zoomOnScroll={false} // scrolling down the page must not shrink the map
+        preventScrolling={false}
         proOptions={{ hideAttribution: true }}
       >
         <Background gap={20} />
@@ -42,6 +44,8 @@ function layOut(map: MoneyMapData, freezes: Freeze[]): { nodes: Node[]; edges: E
   const arrived = new Map<string, string>()
   for (const hop of hops) if (!arrived.has(hop.to)) arrived.set(hop.to, cityClock(hop.at))
 
+  const bankOf = new Map([...holdings.values()].map((holding) => [holding.account_id, holding.bank]))
+
   const filled: Record<number, number> = {}
   const nodes = [...depth.entries()].map(([id, column]): Node => {
     const row = (filled[column] = (filled[column] ?? -1) + 1)
@@ -57,8 +61,9 @@ function layOut(map: MoneyMapData, freezes: Freeze[]): { nodes: Node[]; edges: E
       data: {
         label: (
           <div className="text-left">
-            <p className="font-mono text-xs font-semibold">{id === 'CASH' ? 'Taken out as cash' : id}</p>
-            <p className="mt-0.5 text-[11px] opacity-80">
+            <p className="font-mono text-sm font-semibold">{id === 'CASH' ? 'Taken out as cash' : id}</p>
+            {bankOf.has(id) && <p className="text-sm">{BANKS[bankOf.get(id) ?? ''] ?? bankOf.get(id)}</p>}
+            <p className="mt-0.5 text-sm opacity-80">
               {frozen
                 ? `${taka(frozen)} frozen`
                 : holding
@@ -69,7 +74,7 @@ function layOut(map: MoneyMapData, freezes: Freeze[]): { nodes: Node[]; edges: E
                     ? 'Customer'
                     : 'Gone'}
             </p>
-            {arrived.has(id) && <p className="text-[11px] opacity-80">since {arrived.get(id)}</p>}
+            {arrived.has(id) && <p className="text-sm opacity-80">since {arrived.get(id)}</p>}
           </div>
         ),
       },
@@ -82,6 +87,7 @@ function layOut(map: MoneyMapData, freezes: Freeze[]): { nodes: Node[]; edges: E
     source: hop.sender,
     target: hop.to,
     label: taka(hop.amount),
+    labelStyle: { fontSize: 15, fontWeight: 600 },
     markerEnd: { type: MarkerType.ArrowClosed },
   }))
   return { nodes, edges }

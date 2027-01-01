@@ -86,6 +86,7 @@ sequenceDiagram
 | A bank says our document isn't valid | We look for newer documents, and never cite that one again for this account |
 | The same event comes twice | The database keeps one row for each run and number |
 | We are killed mid-run | DBOS continues each case after its last finished step; the inbox gives us what we missed |
+| Two copies overlap during a restart | The newest takes over the work of every older one, and looks again every 5 seconds |
 | A bank doesn't answer a freeze request | It may have worked. We read the bank's own list until we know, and only then ask again |
 | A bank refuses | Its answer beats our reading: we drop that document, or change the channel |
 | A temporary freeze may end early | We renew after a quarter of the written time, and freeze again if it lapsed |

@@ -9,7 +9,7 @@ from app.rules.library import BANKS, prepare_library
 from app.rules.playbook import playbook_for
 
 log = logging.getLogger(__name__)
-TRY_AGAIN_SECONDS = 30
+TRY_AGAIN_SECONDS = 10
 
 
 async def learn_rules() -> None:

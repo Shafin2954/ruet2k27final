@@ -1,18 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, TriangleAlert } from 'lucide-react'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
-import { BankTag, OutcomeTag, StateTag, Tag } from '@/components/labels'
+import { CaseSummary } from '@/components/case-summary'
+import { BankTag, DocumentLink, OutcomeTag, StateTag, Tag } from '@/components/labels'
 import { MoneyMap } from '@/components/money-map'
-import { Empty, Figure, Loaded, Panel } from '@/components/page'
+import { Empty, Loaded, Panel } from '@/components/page'
 import { Timeline } from '@/components/timeline'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { cityClock, dollars, taka, words } from '@/lib/format'
 import { api, useSession } from '@/lib/session'
-import type { CaseDetail } from '@/lib/types'
+import type { CaseDetail, Freeze, Step } from '@/lib/types'
 
 export function CasePage() {
   const { id } = useParams()
@@ -51,24 +52,20 @@ function CaseBody({ item }: { item: CaseDetail }) {
             <BankTag key={bank} bank={bank} />
           ))}
           <span className="text-xs text-muted-foreground">
-            {item.run_id} · {item.city_case_id}
+            {item.run_id} · {item.city_case_id} · AI cost {dollars(item.llm_cost_usd)}
           </span>
         </p>
         <h1 className="mt-3 max-w-[50ch] text-2xl font-semibold tracking-tight text-pretty">
           {item.headline}
         </h1>
       </header>
+      <CaseSummary item={item} />
       {item.doubt && (
         <p className="rounded-xl bg-gold/15 px-5 py-4 text-sm text-gold-ink">
           <span className="font-semibold">Worth a second look. </span>
           {item.doubt}
         </p>
       )}
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Figure label="Stolen" value={taka(item.stolen_amount)} />
-        <Figure label="Frozen" value={taka(item.frozen_amount)} />
-        <Figure label="AI cost" value={dollars(item.llm_cost_usd)} />
-      </div>
       {Boolean(item.money_map.hops?.length) && (
         <Panel title="Where the money went">
           <MoneyMap map={item.money_map} freezes={item.freezes} />
@@ -142,12 +139,41 @@ function Freezes({ item }: { item: CaseDetail }) {
             <span className="font-medium tabular-nums">{taka(freeze.amount)}</span>
             <StateTag state={freeze.status === 'ACTIVE' ? freeze.kind : freeze.status} />
           </p>
-          <p className="mt-1 font-mono text-xs text-muted-foreground">
-            {freeze.account_id} · {freeze.basis ?? 'no document'}
-          </p>
+          <p className="mt-1 font-mono text-xs text-muted-foreground">{freeze.account_id}</p>
+          <FreezeTrail freeze={freeze} steps={item.steps} />
         </li>
       ))}
     </ul>
+  )
+}
+
+const FREEZE_MOMENTS: Record<string, string> = { FROZEN: 'Frozen', CONFIRMED: 'Confirmed', RELEASED: 'Lifted' }
+
+/** The audit trail of one freeze: when, under which rule, and with which evidence. */
+function FreezeTrail({ freeze, steps }: { freeze: Freeze; steps: Step[] }) {
+  const moments = steps.filter(
+    (step) =>
+      step.kind in FREEZE_MOMENTS &&
+      (step.title.includes(freeze.account_id) || step.title.includes(freeze.freeze_id)),
+  )
+  const evidence = [...new Set(moments.flatMap((step) => step.evidence))]
+  return (
+    <dl className="mt-2 grid grid-cols-[4.5rem_1fr] gap-x-2 gap-y-1 text-xs [&_dt]:text-muted-foreground">
+      <dt>Rule</dt>
+      <dd>{freeze.basis ? <DocumentLink id={freeze.basis} /> : 'None given'}</dd>
+      {evidence.length > 0 && (
+        <>
+          <dt>Evidence</dt>
+          <dd className="font-mono break-words">{evidence.join('  ')}</dd>
+        </>
+      )}
+      {moments.map((step) => (
+        <Fragment key={step.id}>
+          <dt>{FREEZE_MOMENTS[step.kind]}</dt>
+          <dd>{cityClock(step.city_time)}</dd>
+        </Fragment>
+      ))}
+    </dl>
   )
 }
 

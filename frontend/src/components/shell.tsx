@@ -7,6 +7,7 @@ import {
   ListChecks,
   LogOut,
   Megaphone,
+  ShieldCheck,
   Snowflake,
 } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router-dom'
@@ -28,6 +29,7 @@ const ADMIN_PAGES = [
   { to: '/cases', label: 'Cases', icon: ListChecks },
   { to: '/activity', label: 'Activity', icon: Activity },
   { to: '/costs', label: 'AI costs', icon: Coins },
+  { to: '/security', label: 'Security', icon: ShieldCheck },
   { to: '/documents', label: 'Documents', icon: BookOpenText },
 ]
 

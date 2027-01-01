@@ -7,6 +7,7 @@ import { Cases } from '@/pages/cases'
 import { Documents } from '@/pages/documents'
 import { Freezes } from '@/pages/freezes'
 import { Notices } from '@/pages/notices'
+import { SecurityPage } from '@/pages/security'
 import { SignIn } from '@/pages/sign-in'
 import { Waiting } from '@/pages/waiting'
 
@@ -30,6 +31,7 @@ export default function App() {
               <Route path="/banks" element={<BanksPage />} />
               <Route path="/activity" element={<ActivityPage />} />
               <Route path="/costs" element={<CostsPage />} />
+              <Route path="/security" element={<SecurityPage />} />
             </>
           ) : (
             <>

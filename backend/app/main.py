@@ -10,6 +10,7 @@ from fastapi import FastAPI
 
 from app.city.gateway import close_gateway, open_gateway
 from app.config import REPO_ROOT, get_settings
+from app.durable import name_this_copy, take_over_work
 from app.engine import resume_runs
 from app.events import router as events_router
 from app.portal import accounts, cases, library, overview
@@ -27,17 +28,20 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     await open_database(settings.async_database_url)
     open_gateway()
     # One fixed version, so that a new deployment finishes what the old one started.
+    me = name_this_copy()
     DBOS(
         config={
             "name": "golden-hour",
             "system_database_url": settings.workflow_database_url,
             "application_version": "1",
+            "executor_id": me,
             "sys_db_pool_size": 5,
             "log_level": "WARNING",
         }
     )
     DBOS.launch()
-    background = [asyncio.create_task(resume_runs()), asyncio.create_task(learn_rules())]
+    jobs = (take_over_work(me), resume_runs(), learn_rules())
+    background = [asyncio.create_task(job) for job in jobs]
     yield
     for task in background:
         task.cancel()

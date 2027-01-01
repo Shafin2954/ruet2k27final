@@ -292,3 +292,44 @@ only what isn't ticked. We use DBOS for this, a ready-made library, instead of w
   question to the caller, is simply sent again with the same number (an "Idempotency-Key").
 - *Why not use that number for freezes too?* We do send it, but the city promises to recognise a repeat only "if the bank
   recognises" it. With money we don't rely on an "if".
+
+---
+
+## Step 11: Two shopkeepers for a few seconds
+
+**What we found**
+When Render restarts us, it starts the new copy first and stops the old one some seconds later. So for a moment there are
+two shopkeepers in one shop. We rehearsed that six times in one run, and 4 of 9 cases got stuck without any error.
+
+**Why**
+After a start, unfinished work goes back into a shared tray. The old copy was still there and could take work from that
+tray. Then it was switched off, with the work in its hands, and nobody knew.
+
+**What we changed**
+Every copy now has a name with its start time. Every 5 seconds the newest copy asks: "is an older copy still holding
+work?" and takes it over. It never takes work from a newer one, so they can't steal back and forth for ever.
+
+**The result**
+Same test again: 10 of 10 cases agree with the city, nothing stuck, no step written twice.
+
+**What we rejected**
+Looking only once, at the start: that is what failed. And a separate "who is the boss" table with a heartbeat: more code,
+and the library already knows who holds which work.
+
+**A judge may ask**
+- *Could both copies freeze the same money?* Only one copy owns a case. The other finds out at its next step and stops. If
+  a request was on its way at that moment, the new copy reads the city's list before it asks again.
+
+---
+
+## Step 12: A case in ten seconds
+
+**What we built**
+- The case page starts with three answers: what happened, what we did, and why.
+- Plain words instead of codes such as WRONG_CHANNEL. The records keep the code, only the page translates it.
+- A bigger money map with the name of each bank. Scrolling the page no longer shrinks the map.
+- Each freeze shows its rule, its evidence and its times.
+- A Security page for the admin. Every claim on it comes with a way to check it.
+
+**What we rejected**
+Claims that we can't show, such as "bank-grade security". A judge who checks one false claim stops believing the others.

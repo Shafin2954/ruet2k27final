@@ -12,9 +12,8 @@ import {
   TriangleAlert,
   type LucideIcon,
 } from 'lucide-react'
-import { Link } from 'react-router-dom'
-import { BankTag } from '@/components/labels'
-import { cityClock } from '@/lib/format'
+import { BankTag, DocumentLink } from '@/components/labels'
+import { cityClock, inPlainWords } from '@/lib/format'
 import type { Step } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -57,16 +56,16 @@ export function Timeline({ steps }: { steps: Step[] }) {
               <Icon className="size-3.5" aria-hidden />
             </span>
             <div className="min-w-0 pt-0.5">
-              <p className="text-sm font-medium">{step.title}</p>
+              <p className="text-sm font-medium first-letter:uppercase">{inPlainWords(step.title)}</p>
               {step.reason && (
                 <p className="mt-1 max-w-[70ch] text-sm whitespace-pre-line text-muted-foreground">
-                  {step.reason}
+                  {inPlainWords(step.reason)}
                 </p>
               )}
               {step.doubt && (
                 <p className="mt-2 max-w-[70ch] rounded-lg bg-gold/15 px-3 py-2 text-sm text-gold-ink">
                   <span className="font-medium">Not certain: </span>
-                  {step.doubt}
+                  {inPlainWords(step.doubt)}
                 </p>
               )}
               <Sources step={step} />
@@ -84,17 +83,7 @@ function Sources({ step }: { step: Step }) {
     <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
       {step.bank && <BankTag bank={step.bank} />}
       {step.documents.map((id) =>
-        id.startsWith('NOTICE') ? (
-          <span key={id}>{id}</span>
-        ) : (
-          <Link
-            key={id}
-            to={`/documents?open=${encodeURIComponent(id)}`}
-            className="font-medium text-foreground underline decoration-gold decoration-2 underline-offset-2"
-          >
-            {id}
-          </Link>
-        ),
+        id.startsWith('NOTICE') ? <span key={id}>{id}</span> : <DocumentLink key={id} id={id} />,
       )}
       {step.evidence.length > 0 && <span className="font-mono">{step.evidence.join('  ')}</span>}
     </p>

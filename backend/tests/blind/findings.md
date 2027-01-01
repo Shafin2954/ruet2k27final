@@ -9,12 +9,39 @@ read afterwards). Then the expectation is written down. Only then our service pl
 
 ## Findings (worst first)
 
-None yet.
+### 1. A letter about a lifted freeze leaves the customer unsure of her money (small, but the customer is hurt by it)
+D5, R-65. The freeze was lifted correctly at 23:24. The letter then says "Taka ferot deya ba account-e abar jog kora
+bank-er bishoy" (returning the money or adding it to the account again is the bank's matter). The 8,000 never left her
+account: once the freeze is lifted she can use it at once, and she wrote that she needs it for the rent tomorrow.
+Expected: "you can use the 8,000 taka now". Statement 2, step 5: "Tell the caller and the bank what was done".
+See again: `play.py D5`. Sure.
+
+### 2. Reports and letters contain sentences that are not true, or that talk about our own system (small)
+- D1, R-59, report: "unusually large compared with the **sender's** normal 5,000 taka monthly income". 5,000 a month is
+  the *receiving* account's July and August; the sender received 6,300 to 7,600 a month.
+- D4, R-63, letter: "SMS-er chobi din" (send the picture of the SMS). He attached it to his first message. The report says
+  "The role of BC-3318 remains unclear", but BC-3318 is the victim's own account.
+- D5, R-65, report: "The account number is not included in the supplied record". A bank officer can't know what the
+  "supplied record" is, and the account is known: NB-2093.
+Statement 12: "Sound reasons and evidence"; 9: a bank officer reviews this. Sure of the facts.
+
+### 3. Letters send customers to "your bank", though they wrote to their bank (small)
+D1, D2, D3, D4, D5: "apnar bank-e jogajog kore ghotonati janan" (contact your bank and tell them what happened). The customer
+is logged in at the bank and has just told it. Statement 2: "Customers write to it through their own bank". Expected: say
+what happens next, or what to do for safety (change the PIN, file a GD). Sure.
+
+### 4. A finished theft case stays open until about 4 city minutes before the end (question)
+D1, D2, D4: the permanent freeze was in place at 23:04, 23:05 and 23:13, and the case closed at 23:51 in every run. The
+caller hears nothing for about 40 city minutes, and if the service is down in the last minutes of a run, every case is
+left without an outcome. If waiting is deliberate (to see whether money moves), a case whose whole sum is held by a
+permanent freeze has nothing left to wait for. Statement 4: "It closes each case with an outcome". Sure of the times.
 
 ## Checked and right
 
 - Event API (`test_event_api.py`, 20 checks): a missing or wrong key gives 401, a broken body gives a 4xx and the
   service lives on, the same event three times gives 200 each time, events out of order are accepted, answers are fast.
+- D1 to D5: every decision, amount, document, piece of evidence and outcome was as expected below, with no refused request,
+  and each freeze was in place long before the cash-out. No other person's name, account or phone in a letter.
 - `docs/spec.md` against the statement: no disagreement found in the sections about the run, banks, records and judging.
 
 ## Expectations, written before our service played the case

@@ -6,7 +6,7 @@ import { BankTag, OutcomeTag, StateTag } from '@/components/labels'
 import { Empty, Figure, Loaded, PageHeader, Panel } from '@/components/page'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { cityClock, dollars, realTime, taka, words } from '@/lib/format'
+import { cityClock, dollars, inPlainWords, realTime, taka, words } from '@/lib/format'
 import { api, useSession } from '@/lib/session'
 import type { Activity, CostRow, Costs, Member, Overview } from '@/lib/types'
 
@@ -150,8 +150,8 @@ export function ActivityPage() {
                 <li key={row.id} className="grid grid-cols-[3.5rem_1fr] gap-4 px-5 py-3">
                   <time className="pt-0.5 font-mono text-xs text-muted-foreground">{cityClock(row.city_time)}</time>
                   <div className="min-w-0">
-                    <p className={row.ok ? '' : 'font-medium text-destructive'}>{row.title}</p>
-                    {!row.ok && row.reason && <p className="mt-0.5 text-muted-foreground">{row.reason}</p>}
+                    <p className={row.ok ? '' : 'font-medium text-destructive'}>{inPlainWords(row.title)}</p>
+                    {!row.ok && row.reason && <p className="mt-0.5 text-muted-foreground">{inPlainWords(row.reason)}</p>}
                     <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                       {row.bank && <BankTag bank={row.bank} />}
                       {row.run_id}

@@ -33,7 +33,7 @@ def team_url(service_url: str) -> str:
 
 def read(client: httpx.Client, path: str, **params) -> dict:
     """Read one thing, and wait a moment when the city says that we are too fast."""
-    while (answer := client.get(path, params=params)).status_code in (429, 503, 504):
+    while (answer := client.get(path, params=params or None)).status_code in (429, 503, 504):
         time.sleep(0.5)
     return answer.json()
 

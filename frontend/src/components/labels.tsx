@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { Badge } from '@/components/ui/badge'
 import { words } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -55,5 +56,17 @@ export function BankTag({ bank }: { bank: string }) {
     <span className="rounded border px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
       {bank}
     </span>
+  )
+}
+
+/** Opens the bank's rule that a step or a freeze rests on. */
+export function DocumentLink({ id }: { id: string }) {
+  return (
+    <Link
+      to={`/documents?open=${encodeURIComponent(id)}`}
+      className="font-medium text-foreground underline decoration-gold decoration-2 underline-offset-2"
+    >
+      {id}
+    </Link>
   )
 }
