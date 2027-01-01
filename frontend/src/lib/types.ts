@@ -71,6 +71,7 @@ export interface Holding {
   cashed_out: number
   passed_on: number
   still_there: number | null
+  frozen: number
 }
 
 export interface MoneyMapData {

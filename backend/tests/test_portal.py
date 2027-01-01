@@ -7,7 +7,15 @@ from app.main import app
 from app.portal.access import SignedIn, signed_in
 from app.rules.library import notices_of
 from app.store.database import transaction
-from app.store.models import CaseBank, CaseRecord, FreezeRecord, Member, Run
+from app.store.models import (
+    CallerMessage,
+    CaseBank,
+    CaseRecord,
+    CaseStep,
+    FreezeRecord,
+    Member,
+    Run,
+)
 
 
 @pytest.fixture
@@ -37,7 +45,7 @@ async def portal(database):
                     run_pk=run.id,
                     case_pk=case.id,
                     freeze_id=f"FZ-{bank}",
-                    account_id="X-1",
+                    account_id="BC-1" if bank == "BCB" else "NB-1",
                     bank=bank,
                     amount=1000,
                     kind="PERMANENT",
@@ -72,6 +80,30 @@ async def test_balances_are_shown_only_to_the_bank_that_holds_them(portal):
     for who, seen in (("NEON", [None, 700]), ("boss", [700, 700])):
         money_map = (await portal(who, "GET", "/cases/1")).json()["money_map"]
         assert [holding["still_there"] for holding in money_map["holdings"]] == seen
+
+
+async def test_every_bank_of_a_case_sees_what_was_frozen_on_the_map(portal):
+    money_map = (await portal("NEON", "GET", "/cases/1")).json()["money_map"]
+    assert [holding["frozen"] for holding in money_map["holdings"]] == [1000, 1000]
+
+
+async def test_a_customers_words_stay_at_their_own_bank(portal):
+    async with transaction() as session:
+        run = await session.get_one(Run, 1)
+        message = CallerMessage(run_pk=run.id, message_id="M-1", bank="BCB", case_pk=1)
+        message.text, message.customer_id, message.sent_at = "I gave my PIN", "C-1", "23:00"
+        session.add(message)
+        session.add(
+            CaseStep(
+                run_pk=run.id, case_pk=1, key="a", kind="ANSWER", title="Answered", reason="My PIN"
+            )
+        )
+        (await session.get_one(CaseRecord, 1)).message_to_caller = "Dear customer"
+    for who, sees in (("BCB", True), ("NEON", False), ("boss", True)):
+        case = (await portal(who, "GET", "/cases/1")).json()
+        assert (case["steps"][0]["reason"] == "My PIN") is sees
+        assert (case["messages"][0]["text"] == "I gave my PIN") is sees
+        assert (case["message_to_caller"] == "Dear customer") is sees
 
 
 async def test_a_bank_that_a_case_does_not_concern_cannot_find_it(portal):

@@ -23,8 +23,7 @@ from app.cases.records import Records
 from app.cases.tracing import CASH, Trail
 from app.durable import crash_report
 
-SURE = 75  # act on the first look
-SURE_ENOUGH = 60  # act after hearing the caller's story
+SURE_OF_ACCOUNT = 60
 CLOSE_BEFORE_END = timedelta(minutes=5)
 CLOSE_IF_SAFE = timedelta(minutes=12)  # leaves time to close even if we are restarted
 LOOK_AGAIN = timedelta(minutes=2)
@@ -166,16 +165,12 @@ class TheftCase:
             self.trail = await self.records.follow(verdict.stolen_transfers, self.freezer.frozen)
 
     @property
-    def story_is_in(self) -> bool:
-        return not self.interview.waiting_for("HOW_IT_HAPPENED")
-
-    @property
     def stolen(self) -> bool:
         if self.verdict is None or self.verdict.matter != "STOLEN":
             return False
         if not self.verdict.stolen_transfers:
             return False
-        return self.verdict.confidence >= (SURE_ENOUGH if self.story_is_in else SURE)
+        return self.verdict.confidence >= thinking.SURE
 
     def targets(self) -> list[tuple[str, str, int, str]]:
         """Accounts whose stolen money should be frozen: (account, bank, amount, reason)."""
@@ -186,7 +181,9 @@ class TheftCase:
         found = []
         for view in self.verdict.accounts:
             holding = self.trail.holdings.get(view.account_id)
-            if holding is None or protected.get(view.account_id) or not _criminal(view):
+            if holding is None or protected.get(view.account_id):
+                continue
+            if not _criminal(view) and not self._unclear_but_paid_by_victim(view):
                 continue
             amount = holding.still_there
             account = self.records.accounts.get(view.account_id, {})
@@ -195,6 +192,11 @@ class TheftCase:
                 amount = min(amount, max(account["balance"], frozen))
             found.append((view.account_id, holding.bank, amount, view.reason))
         return found
+
+    def _unclear_but_paid_by_victim(self, view: AccountView) -> bool:
+        """A freeze needs only a light check, because it can be undone (City Notice 2)."""
+        senders = self.trail.holdings[view.account_id].senders
+        return view.role == "UNCLEAR" and bool(set(senders) & set(self.victim_accounts))
 
     # --- acting ---
 
@@ -258,12 +260,12 @@ class TheftCase:
     def finished(self, now: datetime, ends: datetime) -> bool:
         if now >= ends - (CLOSE_IF_SAFE if self.all_is_safe else CLOSE_BEFORE_END):
             return True
-        if self.freezer.busy or self.freezer.held or not self.story_is_in:
+        if self.freezer.busy or self.freezer.held or self.interview.waiting_for("HOW_IT_HAPPENED"):
             return False
         if self.interview.waiting_for("TRANSACTION_ID") or self.verdict is None:
             return False
         if not self.stolen:
-            return True
+            return not self.interview.later  # a promised answer can still change our mind
         # Nothing left to save: everything was taken out, or reached only honest people.
         return all(amount < NOT_WORTH_FREEZING for _, _, amount, _ in self.targets())
 
@@ -300,9 +302,16 @@ class TheftCase:
         )
 
     def _doubt(self) -> str | None:
-        if self.verdict is None or self.verdict.confidence >= SURE:
+        if self.verdict is None:
             return None
-        return self.verdict.unsure_about or self.verdict.reason
+        unclear = [
+            f"We froze {view.account_id}, but its owner may be honest: {view.reason}"
+            for view in self.verdict.accounts
+            if view.role == "UNCLEAR" and self.freezer.secured(view.account_id)
+        ]
+        if unclear or self.verdict.unsure_about:
+            return " ".join([*unclear, self.verdict.unsure_about or ""]).strip()
+        return self.verdict.reason if self.verdict.confidence < thinking.SURE else None
 
 
 @DBOS.workflow()
@@ -353,18 +362,17 @@ async def _work_on_theft(desk: Desk, message_id: str) -> None:
 
 
 def _criminal(view: AccountView) -> bool:
-    return view.role == "CRIMINAL_USE" and view.confidence >= SURE_ENOUGH
+    return view.role == "CRIMINAL_USE" and view.confidence >= SURE_OF_ACCOUNT
 
 
 def where_stolen_money_is(stolen: int, frozen: int, cashed_out: int) -> str:
     """Said by code, because a customer acts on it."""
     if not stolen:
-        return "We found no stolen money, so nothing was frozen and nothing comes back from us."
-    parts = [f"The {stolen:,} Tk left the customer's account, and the customer can't use it now."]
+        return "The records don't confirm a theft, so we froze nothing. We can't return the money."
+    parts = [f"{stolen:,} Tk left the customer's account and has not come back."]
     if frozen:
-        parts.append(
-            f"{frozen:,} Tk is frozen in accounts that received it, and nobody can take it out."
-        )
+        part = "All of it" if frozen >= stolen else f"{frozen:,} Tk of it"
+        parts.append(f"{part} is frozen in accounts that received it: nobody can take it out.")
     if cashed_out:
         parts.append(f"{cashed_out:,} Tk was taken out as cash before it could be frozen.")
     if stolen > frozen + cashed_out:

@@ -9,6 +9,9 @@ from app.cases.interview import Interview
 from app.cases.records import Records
 
 SIM_IS_FRESH = timedelta(hours=72)
+PATIENCE = timedelta(minutes=9)
+PATIENCE_IF_PROMISED = timedelta(minutes=25)  # the caller said that it comes later
+TIME_TO_CLOSE = timedelta(minutes=5)
 
 
 async def passes_full_check(
@@ -40,15 +43,15 @@ async def passes_full_check(
     return passed, "The writer doesn't own the account and did not pass the full check."
 
 
-async def hear_answers(desk: Desk, interview: Interview, patience_minutes: int = 9) -> None:
+async def hear_answers(desk: Desk, interview: Interview) -> None:
     """Wait for the caller's answers, but never forever."""
-    now, _, _ = await desk.clock()
-    patience = now + timedelta(minutes=patience_minutes)
-    while any(interview.waiting_for(info) for info in interview.asked):
+    start, _, _ = await desk.clock()
+    while interview.later or any(interview.waiting_for(info) for info in interview.asked):
         for event in await desk.wait(1):
             await interview.take(event)
-        now, _, over = await desk.clock()
-        if over or now > patience:
+        now, ends, over = await desk.clock()
+        patience = PATIENCE_IF_PROMISED if interview.later else PATIENCE
+        if over or now > min(start + patience, ends - TIME_TO_CLOSE):
             return
 
 

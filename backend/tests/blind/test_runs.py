@@ -25,6 +25,7 @@ PHONE = re.compile(r"(?<!\d)01[\dX]{3}-?\d{6}(?!\d)")
 ACCOUNT = re.compile(r"\b(?:BC|DW|NB|OH|SK)-\d{3,}\b")
 PREFIX = {"BC": "BCB", "DW": "DOEL", "NB": "NEON", "OH": "OHB", "SK": "SKY"}
 HELD = {"RECOVERED", "PARTIAL"}
+ENGLISH = set("the a an is are was have has been my your this that i you and to of not it".split())
 
 
 @pytest.fixture(scope="module", params=PROBLEMS, ids=lambda name: Path(name).stem)
@@ -121,6 +122,9 @@ def test_basis_is_a_rule_in_force_from_the_bank_that_holds_the_account(story, li
 def test_evidence_shows_enough_money_reaching_the_frozen_account(story):
     """A freeze may hold no more than the payments that it names as evidence."""
     with city_client() as client:
+        known = {run["run_id"]: run["problem"] for run in read(client, "/dashboard")["runs"]}
+        if known.get(story["run"]) != story["problem"]:
+            pytest.skip("the Test Runner was started again and has lost this saved run")
         for action in freeze_requests(story):
             request = action["request"]
             traces = [
@@ -169,10 +173,20 @@ def test_outcome_says_what_happened(story):
             assert not held, case
 
 
-def test_letter_is_in_the_script_of_the_customer(story):
+def is_english(text: str) -> bool:
+    """English, and not Bangla in Latin letters: every fifth word is a common English one."""
+    words = re.findall(r"[a-z']+", text.lower())
+    return not BANGLA.search(text) and sum(w in ENGLISH for w in words) * 5 >= len(words)
+
+
+def test_letter_is_in_the_language_of_the_customer(story):
+    """Bangla script is right for Bangla, and fine for Banglish. English gets English."""
     for answered, letter in letters(story):
-        wrote_bangla = any(BANGLA.search(message["text"]) for message in answered)
-        assert bool(BANGLA.search(letter)) == wrote_bangla, letter
+        texts = [message["text"] for message in answered]
+        if all(map(is_english, texts)):
+            assert not BANGLA.search(letter), letter
+        elif any(map(BANGLA.search, texts)):
+            assert BANGLA.search(letter), letter
 
 
 def test_letter_gives_away_nothing_about_other_people(story):

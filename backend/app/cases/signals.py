@@ -12,6 +12,7 @@ from app.cases.tracing import CASH, Holding
 TRADERS = {"BUSINESS", "AGENT", "MERCHANT"}
 TONIGHT = timedelta(hours=8)
 WORTH_COUNTING = 1000  # Taka: smaller payments are daily life
+COMPARABLE = 0.2  # scams often start with small payments that build trust
 
 
 def account_signals(
@@ -56,7 +57,7 @@ def reasons_not_to_freeze(signals: dict[str, Any], paid_by_victim: bool) -> list
     Earlier dealings excuse only someone whom the victim knows: thieves know each other too.
     """
     reasons = []
-    if paid_by_victim and signals["earlier_dealings_with_sender"]:
+    if paid_by_victim and _dealt_like_this_before(signals):
         reasons.append("The sender and this account had dealings before")
     best = signals["best_month_income"] or 0
     if (
@@ -67,6 +68,15 @@ def reasons_not_to_freeze(signals: dict[str, Any], paid_by_victim: bool) -> list
     ):
         reasons.append("An established business, and the amount is normal for it")
     return reasons
+
+
+def _dealt_like_this_before(signals: dict[str, Any]) -> bool:
+    """Earlier dealings of a comparable size. A bank that hides the amounts is believed."""
+    dealings = signals["earlier_dealings_with_sender"]
+    if any("amount" not in dealing for dealing in dealings):
+        return True
+    total = sum(dealing["amount"] for dealing in dealings)
+    return total > 0 and total >= COMPARABLE * signals["received_money_in_question"]
 
 
 def _minutes(start: str, end: str | None) -> int | None:

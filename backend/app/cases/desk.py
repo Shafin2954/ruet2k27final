@@ -16,6 +16,7 @@ from app.privacy import hide_phones
 
 # Sending these twice is harmless. The others lock or move money: find out first.
 HARMLESS = {"ASK_CALLER", "WATCH_ACCOUNT", "SEND_CODE", "LIST_REQUESTS"}
+CLOSING_ATTEMPTS = 3
 
 
 @step
@@ -207,9 +208,12 @@ class Desk:
             "report_to_bank": report,
             "evidence": evidence,
         }
-        sent = await _post(self.run, f"/cases/{self.case.city_id}/close", body)
-        refused = sent.get("error")
-        if refused == "CASE_CLOSED":  # we closed it just before a crash
+        for _ in range(CLOSING_ATTEMPTS):
+            sent = await _post(self.run, f"/cases/{self.case.city_id}/close", body)
+            refused = sent.get("error")
+            if refused not in ("BANK_TIMEOUT", "CITY_UNREACHABLE"):
+                break
+        if refused == "CASE_CLOSED":  # an earlier attempt worked
             refused = None
         await self.note(
             "CLOSE",

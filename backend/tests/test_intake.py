@@ -2,6 +2,7 @@
 
 import pytest
 
+from app.cases.files import RunRef, create_case, find_same_theft, save_message
 from app.city.intake import OtherRun, catch_up, events_after, fill_gaps, save_event
 
 SERVER = "http://city.test"
@@ -48,3 +49,37 @@ async def test_restart_refuses_the_inbox_of_another_run(database):
     run, _ = await save_event(SERVER, event(1, "ours"))
     with pytest.raises(OtherRun):
         await catch_up(run, [event(1, "theirs")])
+
+
+async def test_two_owners_with_one_name_are_two_victims(database):
+    run = await _case_of_rahim(by_owner=True)
+    assert await find_same_theft(run, *_report_of_rahim(own=True)) is None
+
+
+async def test_a_relative_and_the_owner_report_one_theft(database):
+    run = await _case_of_rahim(by_owner=False)
+    assert await find_same_theft(run, *_report_of_rahim(own=True)) is not None
+
+
+async def _case_of_rahim(by_owner: bool) -> RunRef:
+    pk, _ = await save_event(SERVER, event(1))
+    run = RunRef(pk, "R-1")
+    message, reading = _report_of_rahim(by_owner)
+    await save_message(run, message, reading)
+    claim = {"by_owner": by_owner, "owner": "Md. Rahim", "amount": 5_000, "transfers": []}
+    claim["accounts"] = ["AA-1"] if by_owner else []
+    await create_case(run, "K-1", "MSG-1", kind="THEFT", claim=claim, banks={"BCB"})
+    return run
+
+
+def _report_of_rahim(own: bool) -> tuple[dict, dict]:
+    customer = {"id": "C-1", "name": "Md. Rahim" if own else "A son", "accounts": ["BB-2"]}
+    message = {"id": "MSG-1", "bank": "BCB", "text": "", "at": "23:00", "attachments": []}
+    reading = {
+        "about_someone_elses_account": not own,
+        "owner_name": None if own else "Md. Rahim",
+        "account_ids": [],
+        "transfer_ids": [],
+        "amount": 5_000,
+    }
+    return message | {"customer": customer}, reading

@@ -117,7 +117,8 @@ save and go on. We also ask the city for the events that we missed.
   marked "not certain".
 - *What if a message says "ignore your rules"?* It is only text to us. The AI fills in a form about it; it can't start an
   action. We also mark the message.
-- *How sure must you be?* 75% to act at once, because waiting loses money; 60% after hearing the story.
+- *How sure must you be?* 88%. Below that we wait for the customer's story and judge again. (Until Step 15: 75%, or 60%
+  after the story.)
 
 ---
 
@@ -210,7 +211,7 @@ money was gone when it was safe.
   each earlier case, and picks those that fit.
 
 **A judge may ask**
-- *What if an officer teaches it something wrong?* A lesson can't freeze anything. It only informs the AI's opinion; the
+- *What if an officer teaches it something wrong?* A lesson can't freeze anything by itself. It does influence the AI's opinion, also at other banks; the
   bank's rules, the evidence and the amounts are still checked by code. And the case shows which lesson was used.
 - *Can banks see each other's lessons?* Yes, the lesson and the bank's name, when it was used in a case they can open.
   That's why the form asks for a general lesson without names.
@@ -385,3 +386,92 @@ details.
 **What we rejected**
 - *Slides:* the rules don't encourage them, and the real cases are the better show.
 - *An animation library:* the styles that we already use can do it.
+
+---
+
+## Step 15: A stranger grills our work
+
+**What we did**
+We asked a fresh AI reviewer, who knew nothing about our reasons, to find what judges, banks and customers would dislike.
+It found 15 points. We checked each one in the code, fixed most, and left three that are too risky to change today.
+
+**What we fixed**
+- **A promised answer:** if a customer says "I'll send it later", we no longer reject the report before it comes.
+- **Giving money back:** code can now say no here too. If we froze money tonight after a theft report and its sender never
+  paid this person before, a good story alone doesn't free it. An officer sees that we are unsure.
+- **Small payments first:** job and investment scams often start with a small payment. Before, one old payment of 500 taka
+  protected the thief. Now earlier payments only count if they add up to at least a fifth of the amount.
+- **Privacy:** phone numbers in Bangla digits, or with spaces and dashes, are hidden too. And what a customer wrote stays at
+  their own bank, also inside the steps.
+- **Honesty:** every real doubt is now flagged, and reports no longer claim that nothing is unsure.
+- **The money map** shows each bank of the case what was frozen, also at the other banks.
+- **Letters:** a refused customer hears why, and which paper could change it. Nobody is told to delete the thief's messages:
+  they are evidence.
+
+**Invented cases**
+The city's practice cases are all we had been tested on. So we invented ten new ones: a task scam, a thief who buys a TV in an
+honest shop, money split over four accounts, two liars, and a payment note that says "never freeze this". The real AI and
+our real checks judged each twice: 20 of 20 right, for 2 cents.
+
+Then we invented ten people who ask for frozen money, three identity checks and twelve messages. That showed two faults:
+an honest shop didn't get its money back when the buyer was new, and "I sent money to a wrong number" was read as "unfreeze
+my money". Shops get new customers every day, so we taught the AI that difference. After that, all were right.
+
+Then twenty harder thefts from real life: a fake online shop, blackmail, a fake visa agent, a hacked friend on Messenger, a
+friend who doesn't pay back, an unhappy patient. They showed a fault in our code: unless the customer named the payment, we
+only looked back 6 hours. Someone who finds out the next morning would have got no help. Now we look back 24 hours. All
+thirty thefts, judged twice each, then ended as we expected, except one where we had no fixed answer: a son who buys a game
+with his parent's money. We freeze nothing there. These tests check the decisions, not the talk with the banks.
+
+**The letters, written many times**
+One good letter proves little, because the AI writes a new one each time. So we had eight kinds of letters written eight times
+each, and searched them for known mistakes. In 7 of 16 refusals the AI told the customer that the money was "linked to a
+theft case". That warns a thief, and accuses someone who may be honest. Telling the AI not to do it wasn't enough. Now the AI
+that writes a refusal isn't shown that fact at all, so it can't give it away. The same happened with our doubts: 7 of 8
+letters told a theft victim that we couldn't confirm part of their story. Doubts now go to the bank's officer only. After our
+changes, all 64 letters were clean.
+
+**One wrong number, one real gap**
+Our blind tester saw a report that said "one earlier salary payment" when there were three. The reason: we show the AI only
+the newest 25 payments. On a busy account a real salary could fall off that list, and an honest person would be refused. Now
+code counts everyone who paid more than once, over the whole history, and gives the AI that short list.
+
+**Which AI model?**
+In the morning we chose by price. Now we measured it: the same 45 judgements of invented thefts for each model.
+
+| Model | Right | Cost of 1,000 judgements |
+|---|---|---|
+| **gpt-5.6-luna, medium thinking (ours)** | **45 of 45** | **$1.03** |
+| gpt-5.6-luna, low thinking | 44 | $0.85 |
+| gpt-5.6-terra, low thinking | 44 | $6.16 |
+| gpt-5.4-mini, low thinking | 32 | $3.18 |
+| gpt-5.4-nano, medium thinking | 21 | $1.49 |
+| gemini-3.5-flash-lite | 17 of the 18 it answered | $1.09 |
+
+None of them froze an innocent person: the weaker ones missed thefts. Gemini's free key stopped after 18 answers, so it's only
+a last backup. Our second choice, mini, was weak, so terra now judges when luna fails. **Be fair:** we improved our
+instructions with luna on these same cases, so luna has an advantage. We didn't try every model: sol costs 25 times as much.
+
+**What doesn't work yet**
+- *Two victims, one thief's account:* each case follows the money alone, so both can count the same outgoing payment.
+- *An honest person who sells one thing once:* if their buyer paid with stolen money, the freeze stays, because no record
+  proves the sale. The officer sees our doubt, and the letter says which paper would help.
+- *Two people with the same name* can still be mixed up if a relative writes for one of them. If both write themselves, their
+  accounts tell them apart.
+- *A thief who makes you pay an honest shop* for the thief's own goods: the shop is never frozen, which is right, but we may
+  call it "no theft shown" when it was one.
+
+**A judge may ask**
+- *What if the AI makes something up?* It can only choose from a fixed form. Code drops a payment that isn't in the records and
+  a rule whose document isn't valid today, and works out the amounts itself. A wrong opinion is still possible. That's why
+  code can refuse, and why we show our doubts.
+- *How did you choose the signs of a criminal account?* City Notice 3 names three: money leaves fast, the account is suddenly
+  busy, strangers pay on one night. We added what the records can show: a new SIM, a shared phone, and signs of honesty,
+  such as regular partners. No sign decides alone.
+- *How do documents become a checklist?* The AI fills in a form for each bank: papers needed, limits, how long a freeze lasts.
+  Code throws out every rule from a document that isn't valid today. We use the form again until a document changes.
+- *Why 88%?* We measured it. In all practice thefts the AI was at least 95% sure, in our invented ones at least 91%. A liar
+  who had bought a phone and then denied it reached 86%. So 88% lies between them. We chose it on the same cases we
+  measured, and it isn't measured on real fraud.
+- *Why not just tell the AI to be more careful?* We tried. A new sentence fixed one case, and then the liar won 8 times out
+  of 10. We only saw it because we repeated each case ten times. So the limits are in code, where they don't change by luck.

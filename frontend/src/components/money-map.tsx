@@ -2,14 +2,14 @@ import { Background, Controls, MarkerType, ReactFlow, type Edge, type Node } fro
 import '@xyflow/react/dist/style.css'
 import { useMemo } from 'react'
 import { BANKS, cityClock, taka } from '@/lib/format'
-import type { Freeze, MoneyMapData } from '@/lib/types'
+import type { MoneyMapData } from '@/lib/types'
 
 const COLUMN = 260
 const ROW = 125
 
 /** Who sent the stolen money to whom. Columns are steps away from the victim. */
-export function MoneyMap({ map, freezes }: { map: MoneyMapData; freezes: Freeze[] }) {
-  const { nodes, edges } = useMemo(() => layOut(map, freezes), [map, freezes])
+export function MoneyMap({ map }: { map: MoneyMapData }) {
+  const { nodes, edges } = useMemo(() => layOut(map), [map])
   return (
     <div className="h-96 w-full">
       <ReactFlow
@@ -30,7 +30,7 @@ export function MoneyMap({ map, freezes }: { map: MoneyMapData; freezes: Freeze[
   )
 }
 
-function layOut(map: MoneyMapData, freezes: Freeze[]): { nodes: Node[]; edges: Edge[] } {
+function layOut(map: MoneyMapData): { nodes: Node[]; edges: Edge[] } {
   const hops = (map.hops ?? []).map((hop) => ({ ...hop, to: hop.to ?? `Unknown (${hop.to_bank})` }))
   const holdings = new Map((map.holdings ?? []).map((holding) => [holding.account_id, holding]))
   const depth = new Map<string, number>()
@@ -50,9 +50,7 @@ function layOut(map: MoneyMapData, freezes: Freeze[]): { nodes: Node[]; edges: E
   const nodes = [...depth.entries()].map(([id, column]): Node => {
     const row = (filled[column] = (filled[column] ?? -1) + 1)
     const holding = holdings.get(id)
-    const frozen = freezes
-      .filter((f) => f.account_id === id && f.status !== 'LAPSED' && f.status !== 'RELEASED')
-      .reduce((sum, f) => sum + f.amount, 0)
+    const frozen = holding?.frozen ?? 0
     const look = id === 'CASH' ? 'cash' : map.roles?.[id] === 'CRIMINAL_USE' ? 'criminal' : column === 0 ? 'victim' : 'other'
     return {
       id,

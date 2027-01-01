@@ -69,7 +69,7 @@ only, because each run is worked on by one process. An uptime monitor calls `/he
 **Inside the product**, each one only if the one before it fails or is too slow:
 1. OpenAI `gpt-5.6-luna`: reads messages and attached files, reads the banks' rules, judges thefts and releases, and writes
    the replies.
-2. OpenAI `gpt-5.4-mini`: second choice for all of that.
+2. Second choice from OpenAI: `gpt-5.6-terra` for judging, `gpt-5.4-mini` for everything else.
 3. Google `gemini-3.5-flash-lite`: backup from another company, for when OpenAI is down.
 
 The models only propose. Our code checks each proposal before any money is frozen or released.

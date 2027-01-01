@@ -12,7 +12,8 @@ from typing import Any
 
 from app.config import get_settings
 
-PHONE = re.compile(r"(?<![\w-])(?:\+?88)?01[\dXx]{3}[- ]?\d{3}[- ]?\d{3}(?!\d)")
+# Latin or Bangla digits, with or without the country code, grouped in any way.
+PHONE = re.compile(r"(?<![\w-])\(?(?:\+?[8৮]{2}[\s-]*)?[0০][\s-]*[1১](?:[\s()-]*[\dXx]){9}(?!\d)")
 ACCOUNT = re.compile(r"(?<![\w-])(?:BC|DW|NB|OH|SK)-\d{4}(?!\d)")
 
 
@@ -34,6 +35,7 @@ def hide_phones(value: Any) -> Any:
 
 @lru_cache(maxsize=4096)
 def _label(phone: str) -> str:
-    digits = re.sub(r"[^\dX]", "", phone.upper())[-11:]
+    kept = re.sub(r"[^\dX]", "", phone.upper())[-11:]
+    digits = "".join(sign if sign == "X" else str(int(sign)) for sign in kept)
     secret = get_settings().city_key.encode() or b"local"
     return f"[phone {hmac.new(secret, digits.encode(), hashlib.sha256).hexdigest()[:8]}]"

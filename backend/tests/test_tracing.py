@@ -52,6 +52,19 @@ def test_payments_from_before_the_theft_and_snacks_are_not_stolen():
     assert set(trail.holdings) == {"mule"}
 
 
+def test_money_split_into_many_small_parts_is_followed():
+    parts = [out(f"T{n}", f"23:{n}", f"helper{n}", 2_000) for n in range(10, 35)]
+    trail = follow([THEFT], {"mule": parts})
+    assert trail.holdings["mule"].still_there == 0
+    assert len(trail.missing) == 25
+
+
+def test_a_few_small_payments_are_daily_life():
+    parts = [out(f"T{n}", f"23:{n}", f"shop{n}", 2_000) for n in range(10, 14)]
+    trail = follow([THEFT], {"mule": parts})
+    assert set(trail.holdings) == {"mule"}
+
+
 def test_only_the_stolen_part_of_a_bigger_payment_counts():
     trail = follow([THEFT], {"mule": [out("T2", "23:05", "second", 70_000)], "second": []})
     assert trail.holdings["second"].received == 50_000

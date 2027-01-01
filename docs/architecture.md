@@ -20,7 +20,7 @@ flowchart LR
     AUTH[Auth]
   end
   subgraph ai[AI models, tried in this order]
-    M1[gpt-5.6-luna] --> M2[gpt-5.4-mini] --> M3[gemini-3.5-flash-lite]
+    M1[gpt-5.6-luna] --> M2[gpt-5.6-terra to judge, gpt-5.4-mini for the rest] --> M3[gemini-3.5-flash-lite]
   end
   EV -- events --> API --> DB
   DB --> ENG

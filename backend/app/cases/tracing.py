@@ -3,7 +3,8 @@
 The newest money leaves first: once stolen money reaches an account, what goes out next is counted
 as stolen until it is used up. Money that we hold frozen hasn't left: whatever leaves the account
 beside it was the owner's own. Small everyday payments are skipped, so a shop that sold a thief a
-snack never becomes part of the trail.
+snack never becomes part of the trail. But many small payments that add up are a way to hide money,
+so those are followed.
 """
 
 import heapq
@@ -13,6 +14,7 @@ from typing import Any
 CASH = "CASH"
 SMALLEST_HOP = 1000  # Taka
 SMALLEST_SHARE = 0.05  # of the stolen money that the account received
+SPLIT_SHARE = 0.2  # small payments that add up to this share are followed after all
 MAX_ACCOUNTS = 30
 
 
@@ -99,10 +101,13 @@ def follow(
     while queue:
         at, leaving, ref, sender, receiver, bank, amount = heapq.heappop(queue)
         if leaving:
-            amount = _stolen_part(trail.holdings[sender], amount, (frozen or {}).get(sender, 0))
-            if amount == 0:
+            holding = trail.holdings[sender]
+            if amount < SMALLEST_HOP or _everyday(holding, amount, books[sender]):
                 continue
-            _leave(trail.holdings[sender], receiver, amount, at)
+            amount = min(amount, holding.still_there - (frozen or {}).get(sender, 0))
+            if amount <= 0:
+                continue
+            _leave(holding, receiver, amount, at)
         trail.hops.append(Hop(ref, at, sender, receiver, bank, amount))
         if receiver in (None, CASH):
             continue
@@ -123,10 +128,19 @@ def follow(
     return trail
 
 
-def _stolen_part(holding: Holding, amount: int, frozen: int) -> int:
-    smallest = max(SMALLEST_HOP, SMALLEST_SHARE * holding.received)
-    free = max(holding.still_there - frozen, 0)
-    return min(amount, free) if amount >= smallest else 0
+def _everyday(holding: Holding, amount: int, book: list[dict[str, Any]]) -> bool:
+    """A payment too small to matter, unless the money is being split into many of them."""
+    small = SMALLEST_SHARE * holding.received
+    if amount >= small:
+        return False
+    parts = [
+        entry["amount"]
+        for entry in book
+        if entry["dir"] == "OUT"
+        and entry["at"] >= holding.first_in
+        and SMALLEST_HOP <= entry["amount"] < small
+    ]
+    return sum(parts) < SPLIT_SHARE * holding.received
 
 
 def _leave(holding: Holding, receiver: str | None, amount: int, at: str) -> None:

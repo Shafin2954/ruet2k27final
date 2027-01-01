@@ -9,11 +9,12 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-from app.ai.llm import BACKUP, MAIN, SECOND, Model, Purpose, ask
+from app.ai.llm import BACKUP, MAIN, Model, Purpose, ask
 from app.ai.reading import UNTRUSTED
 
 THOUGHTFUL = Model(MAIN.provider, MAIN.name, MAIN.input_price, MAIN.output_price, "medium")
-MODELS = (THOUGHTFUL, SECOND, BACKUP)
+STRONGER = Model("openai", "gpt-5.6-terra", 2.00, 12.00, "low")  # dear, but only when MAIN fails
+MODELS = (THOUGHTFUL, STRONGER, BACKUP)
 
 
 class AccountView(BaseModel):
@@ -72,6 +73,7 @@ What counts:
   prize, a fake bank officer, a fake supplier, a false "sent by mistake".
 - A quarrel over goods, a debt or a late delivery is not theft. If the customer paid this receiver
   before, or the memo fits a purchase or a debt, doubt the report, whatever the customer claims.
+  But a few small payments before a large one can be part of the trick: compare the amounts.
 - Callers can lie to get an innocent person frozen. Compare the story with the records.
 
 Accounts on the trail:
@@ -103,6 +105,10 @@ whether the freeze was a mistake.
 - Owning the account, needing the money, or sounding honest is no proof.
 - A salary should come from an employer that has paid this account before. A new sender, no memo, a
   break in the usual income, or money that fits no earlier pattern means KEEP.
+- A shop or another business is paid by new customers every day, and an honest sale stays honest
+  even if the buyer's money was stolen. So for a business with a long, regular history, RELEASE when
+  the amount is normal for it and the memo or the explanation fits what it sells. A new business, or
+  an amount far above its usual income, means KEEP.
 - If the statement and the records disagree, KEEP.
 
 {LESSONS}

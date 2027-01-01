@@ -14,6 +14,7 @@ from app.cases.interview import Interview
 from app.cases.lessons import lessons_about, show_lessons
 from app.cases.planner import EvidenceBag
 from app.cases.records import Records
+from app.cases.signals import TRADERS
 from app.durable import crash_report, step
 
 SURE_ENOUGH = 65
@@ -67,21 +68,34 @@ async def _work_on_release(desk: Desk, message_id: str) -> None:
             await close_case(desk, "RELEASE_REFUSED", facts | {"reason": reason}, accounts)
             return
 
-    lifted, reasons, traces = [], [], []
+    lifted, reasons, doubts, traces = [], [], [], []
     for account, freeze in frozen:
         payment = _frozen_payment(
             records.books[account["account_id"]], freeze["amount"], interview, message
         )
         traces += [payment["ref"]] if payment else []
-        done, reason = await _decide(desk, interview, records, message, account, freeze, payment)
+        done, reason, doubt = await _decide(
+            desk, interview, records, message, account, freeze, payment
+        )
         reasons.append(reason)
+        doubts += [doubt] if doubt else []
         if done:
             lifted.append(freeze["freeze_id"])
     outcome = "RELEASED" if len(lifted) == len(frozen) else "RELEASE_REFUSED"
     facts |= {
         "reason": " ".join(reasons),
+        "customer_explains": interview.answers.get("SOURCE_OF_MONEY", {}).get("text"),
+        "what_we_did": "The freeze was already there before the customer wrote. "
+        + ("We lifted it" if outcome == "RELEASED" else "We looked at it again and kept it")
+        + f", because: {' '.join(reasons)}",
         "freezes_lifted": lifted,
         "freezes_asked": len(frozen),
+        "freezes": [
+            {"account": account["account_id"], "amount": freeze["amount"]}
+            | {"document": freeze["basis"]}
+            for account, freeze in frozen
+        ],
+        "unsure_about": " ".join(doubts) or None,
         "where_the_money_is": where_released_money_is(len(lifted), len(frozen)),
     }
     banks = {account["bank"] for account, _ in frozen}
@@ -98,48 +112,56 @@ async def _decide(
     account: dict[str, Any],
     freeze: dict[str, Any],
     payment: dict[str, Any] | None,
-) -> tuple[bool, str]:
-    """Judge one freeze, and lift it if it was a mistake. Returns (lifted, reason)."""
+) -> tuple[bool, str, str | None]:
+    """Judge one freeze, and lift it if it was a mistake. Returns (lifted, reason, doubt)."""
     account_id, bank = account["account_id"], account["bank"]
     sender = payment.get("other") if payment else None
     now, _, _ = await desk.clock()
     made_for = await _freeze_owner(desk.run, freeze["freeze_id"])
     playbook = await thinking.bank_playbook(desk.run, bank, now.date().isoformat())
+    earlier = [
+        {"at": t["at"][:10], "amount": t["amount"], "memo": t.get("memo")}
+        for t in records.books[account_id]
+        if sender and t.get("other") == sender and t is not payment
+    ][:12]
     facts = {
         "customer_text": message["text"],
         "caller_says": interview.as_claims(),
         "freeze": {key: freeze[key] for key in ("amount", "kind", "basis", "status")},
         "made_tonight_for_a_theft_case": made_for is not None,
         "frozen_payment": payment,
-        "earlier_payments_from_this_sender": [
-            {"at": t["at"][:10], "amount": t["amount"], "memo": t.get("memo")}
-            for t in records.books[account_id]
-            if sender and t.get("other") == sender and t is not payment
-        ][:12],
+        "earlier_payments_from_this_sender": earlier,
         "account": records.profile(account_id),
         "the_banks_condition": playbook.release_conditions if playbook else None,
         "corrections_by_bank_officers": await lessons_about("RELEASE"),
     }
     why = thinking.purpose("judge release", desk.run, desk.case, desk.message_id)
     verdict = await thinking.judge_release(why, facts)
-    release = verdict.decision == "RELEASE" and verdict.confidence >= SURE_ENOUGH and payment
+    release = verdict.decision == "RELEASE" and verdict.confidence >= SURE_ENOUGH
+    reason, doubt = verdict.reason, verdict.unsure_about
+    decided_by = f"{verdict.confidence}% sure"
+    if verdict.confidence < SURE_ENOUGH:
+        doubt = doubt or reason
+    veto = reason_to_keep(payment, earlier, made_for is not None, account.get("type"))
+    if release and veto:
+        release, reason, doubt = False, veto, f"The story may still be true: {verdict.reason}"
+        decided_by = "our own check"
     document = [playbook.release_source] if playbook else []
     await show_lessons(desk, facts["corrections_by_bank_officers"], verdict.lessons_used)
     await desk.note(
         "JUDGE",
-        f"{'The freeze was a mistake' if release else 'The freeze stays'} "
-        f"({verdict.confidence}% sure)",
-        reason=verdict.reason,
-        doubt=verdict.unsure_about,
+        f"{'The freeze was a mistake' if release else 'The freeze stays'} ({decided_by})",
+        reason=reason,
+        doubt=doubt,
         bank=bank,
         documents=document,
         evidence=[account_id, *([payment["ref"]] if payment else [])],
         detail=facts,
     )
+    if doubt:
+        await desk.describe(doubt=doubt)
     if not release:
-        if verdict.confidence < SURE_ENOUGH:
-            await desk.describe(doubt=verdict.unsure_about or verdict.reason)
-        return False, verdict.reason
+        return False, reason, doubt
 
     bag = EvidenceBag()
     bag.add("ACCOUNT_CHECK", account_id)
@@ -168,7 +190,21 @@ async def _decide(
         documents=document,
         evidence=body["evidence"],
     )
-    return lifted, verdict.reason
+    return lifted, reason, doubt
+
+
+def reason_to_keep(
+    payment: dict[str, Any] | None, earlier: list[dict], ours: bool, account_type: str | None
+) -> str | None:
+    """Code's own check, whatever the AI says: a good story alone never frees stolen money."""
+    if payment is None:
+        return "We couldn't find the payment that this freeze holds."
+    if ours and not earlier and account_type not in TRADERS:
+        return (
+            "This money was frozen tonight after a theft report, and its sender never paid "
+            "this account before."
+        )
+    return None
 
 
 def where_released_money_is(lifted: int, asked: int) -> str:

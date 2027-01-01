@@ -25,6 +25,8 @@ from app.store.models import (
 router = APIRouter(prefix="/api")
 MOST_ROWS = 300
 HIDDEN = "Written to another bank, so the text is not shown here."
+CUSTOMERS_WORDS = ("ANSWER", "READ")  # steps whose reason is what the customer told us
+NO_LONGER_HOLDS = ("LAPSED", "RELEASED")
 
 
 class CorrectionRequest(BaseModel):
@@ -74,19 +76,22 @@ async def read_case(viewer: ApprovedMember, case_pk: int) -> dict[str, Any]:
                 .order_by(CaseStep.id)
             )
         )
-        freezes = await session.scalars(_freezes(viewer).where(FreezeRecord.case_pk == case_pk))
+        freezes = list(
+            await session.scalars(select(FreezeRecord).where(FreezeRecord.case_pk == case_pk))
+        )
+        own_customer = viewer.role == "ADMIN" or viewer.bank in {row.bank for row in messages}
         corrections = await session.scalars(
             select(Correction).where(Correction.case_pk == case_pk).order_by(Correction.id)
         )
         banks = (await _banks(session, [case_pk])).get(case_pk, [])
         cost = (await _costs(session, [case_pk])).get(case_pk, 0.0)
         return _summary(case, run.run_id, banks, cost) | {
-            "message_to_caller": case.message_to_caller,
+            "message_to_caller": case.message_to_caller if own_customer else HIDDEN,
             "report_to_bank": case.report_to_bank,
-            "money_map": _money_map(case, viewer),
+            "money_map": _money_map(case, freezes, viewer),
             "messages": [_message(row, viewer) for row in messages],
-            "steps": [_step(row, viewer) for row in steps],
-            "freezes": [freeze_view(row, case) for row in freezes],
+            "steps": [_step(row, viewer, own_customer) for row in steps],
+            "freezes": [freeze_view(row, case) for row in freezes if _may_see(viewer, row.bank)],
             "linked": await _linked(session, viewer, case),
             "corrections": [
                 {"was_right": c.was_right, "lesson": c.lesson, "by": c.written_by, "bank": c.bank}
@@ -193,7 +198,7 @@ async def _linked(session: AsyncSession, viewer: Member, case: CaseRecord) -> li
         if viewer.role != "ADMIN":
             if await session.get(CaseBank, (other.id, viewer.bank)) is None:
                 continue
-        why = f"Money reached {', '.join(sorted(shared))} too" if shared else "Same theft"
+        why = f"Also about {', '.join(sorted(shared))}" if shared else "Same theft"
         found.append(
             {"id": other.id, "city_case_id": other.city_case_id, "headline": other.headline}
             | {"outcome": other.outcome, "why": why}
@@ -202,6 +207,9 @@ async def _linked(session: AsyncSession, viewer: Member, case: CaseRecord) -> li
 
 
 def _accounts_reached(case: CaseRecord) -> set[str]:
+    """Accounts that held the money in question. A release is about the asker's own account."""
+    if case.kind == "RELEASE" and case.victim_account:
+        return {case.victim_account}
     return {holding["account_id"] for holding in case.money_map.get("holdings", [])}
 
 
@@ -248,22 +256,29 @@ def _may_see(viewer: Member, bank: str | None) -> bool:
     return viewer.role == "ADMIN" or bank in (None, viewer.bank)
 
 
-def _money_map(case: CaseRecord, viewer: Member) -> dict[str, Any]:
-    """The whole trail, but a balance only to the bank that holds the account."""
+def _money_map(case: CaseRecord, freezes: list[FreezeRecord], viewer: Member) -> dict[str, Any]:
+    """The whole trail and what was frozen, but what is left only to the account's bank."""
+    frozen: dict[str, int] = {}
+    for freeze in freezes:
+        if freeze.status not in NO_LONGER_HOLDS:
+            frozen[freeze.account_id] = frozen.get(freeze.account_id, 0) + freeze.amount
     holdings = [
-        holding if _may_see(viewer, holding["bank"]) else holding | {"still_there": None}
+        holding
+        | {"frozen": frozen.get(holding["account_id"], 0)}
+        | ({} if _may_see(viewer, holding["bank"]) else {"still_there": None})
         for holding in case.money_map.get("holdings", [])
     ]
     return case.money_map | {"holdings": holdings}
 
 
-def _step(row: CaseStep, viewer: Member) -> dict[str, Any]:
+def _step(row: CaseStep, viewer: Member, own_customer: bool) -> dict[str, Any]:
     """Another bank's step without its reason, which describes that bank's customer."""
+    allowed = own_customer if row.kind in CUSTOMERS_WORDS else _may_see(viewer, row.bank)
     return {
         "id": row.id,
         "kind": row.kind,
         "title": row.title,
-        "reason": row.reason if _may_see(viewer, row.bank) else None,
+        "reason": row.reason if allowed else None,
         "doubt": row.doubt,
         "ok": row.ok,
         "bank": row.bank,

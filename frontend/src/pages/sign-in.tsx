@@ -1,3 +1,4 @@
+import { isAuthRetryableFetchError, type SupabaseClient } from '@supabase/supabase-js'
 import { useState, type FormEvent } from 'react'
 import { Logo } from '@/components/logo'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -39,6 +40,14 @@ export function SignIn() {
   )
 }
 
+const NO_CONNECTION = 'We couldn’t reach the sign-in service. Please check your internet and try again.'
+
+/** One lost request shouldn't stop anyone, so try once more before showing a problem. */
+async function signIn(auth: SupabaseClient, credentials: { email: string; password: string }) {
+  const first = await auth.auth.signInWithPassword(credentials)
+  return isAuthRetryableFetchError(first.error) ? auth.auth.signInWithPassword(credentials) : first
+}
+
 function SignInForm() {
   const { auth } = useSession()
   const [isNew, setIsNew] = useState(false)
@@ -56,9 +65,9 @@ function SignInForm() {
     setProblem('')
     const { error } = isNew
       ? await auth.auth.signUp(credentials)
-      : await auth.auth.signInWithPassword(credentials)
+      : await signIn(auth, credentials)
     setBusy(false)
-    if (error) setProblem(error.message)
+    if (error) setProblem(isAuthRetryableFetchError(error) ? NO_CONNECTION : error.message)
   }
 
   return (

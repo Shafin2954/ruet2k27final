@@ -9,7 +9,7 @@ from app.cases.desk import Desk
 from app.cases.signals import account_signals, reasons_not_to_freeze
 from app.cases.tracing import CASH, Trail, follow
 
-LOOK_BACK = timedelta(hours=6)  # a theft is usually noticed within hours
+LOOK_BACK = timedelta(hours=24)  # some people only notice the next morning
 WORTH_A_LOOK = 500  # Taka
 
 
@@ -118,7 +118,10 @@ class Records:
             }
             for t in self.books[account_id][:25]
         ]
-        return {key: account.get(key) for key in wanted} | {"latest_transfers": recent}
+        return {key: account.get(key) for key in wanted} | {
+            "regular_payers": regular_payers(self.books[account_id]),
+            "latest_transfers": recent,
+        }
 
     def _sharing_phone(self, account_id: str, others: list[str]) -> list[str]:
         phone = self.accounts[account_id].get("phone")
@@ -135,3 +138,24 @@ class Records:
                 found = await self.transfer(entry["ref"])
                 if found:
                     entry["other"] = found["to_account"]
+
+
+def regular_payers(book: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Who paid this account more than once in its whole history: an employer, a regular buyer."""
+    payments: dict[str, list[dict[str, Any]]] = {}
+    for entry in book:
+        if entry["dir"] == "IN" and entry.get("other"):
+            payments.setdefault(entry["other"], []).append(entry)
+    regular = [
+        {
+            "payer": payer,
+            "times": len(entries),
+            "amounts": sorted({entry["amount"] for entry in entries}),
+            "first": min(entry["at"] for entry in entries)[:10],
+            "last": max(entry["at"] for entry in entries)[:10],
+            "memos": sorted({entry["memo"] for entry in entries if entry.get("memo")}),
+        }
+        for payer, entries in payments.items()
+        if len(entries) > 1
+    ]
+    return sorted(regular, key=lambda payer: payer["amounts"][-1], reverse=True)[:10]

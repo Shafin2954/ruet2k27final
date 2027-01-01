@@ -68,7 +68,7 @@ function CaseBody({ item }: { item: CaseDetail }) {
       )}
       {Boolean(item.money_map.hops?.length) && (
         <Panel title="Where the money went">
-          <MoneyMap map={item.money_map} freezes={item.freezes} />
+          <MoneyMap map={item.money_map} />
         </Panel>
       )}
       <div className="grid items-start gap-6 xl:grid-cols-[1fr_21rem]">

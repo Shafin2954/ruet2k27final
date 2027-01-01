@@ -49,11 +49,12 @@ Banks: Byte City Bank BCB, Doel Wallet DOEL, Neon Bank NEON, Old Harbour Bank OH
 Intents:
 - THEFT_REPORT: money left an account without permission, or by a trick. Also choose this when
   the customer calls a payment theft but it may be a quarrel: others decide that later.
-- RELEASE_REQUEST: money is frozen or held, and the writer wants it back.
+- RELEASE_REQUEST: money in the writer's account is frozen or held, and they want to use it.
 - ACCOUNT_DETAILS: asks for a balance, payments or other facts of a particular account.
   Asking for those about another person's account is ACCOUNT_DETAILS even if the writer mentions
   a suspicion. Only when they say that money has in fact left is it a THEFT_REPORT.
-- QUESTION: a general question, about hours, offers, charges, cards or how something works.
+- QUESTION: a general question, about hours, offers, charges, cards or how something works. Also
+  when the writer sent money to a wrong number by their own mistake and asks what can be done.
 - THANKS: a greeting or praise that asks for nothing. SPAM: adverts and nonsense.
 
 {UNTRUSTED}"""

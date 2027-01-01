@@ -92,7 +92,9 @@ async def find_same_theft(
         for case in cases:
             claim = case.claim
             known = {*claim["transfers"], *(hop["ref"] for hop in case.money_map.get("hops", []))}
-            same_victim = bool(accounts & set(claim["accounts"])) or _same(owner, claim["owner"])
+            same_victim = bool(accounts & set(claim["accounts"]))
+            if about_other or not claim["by_owner"]:  # two owners may share a name, not an account
+                same_victim = same_victim or _same(owner, claim["owner"])
             amounts = {claim["amount"], case.stolen_amount} - {None}
             same_amount = not amounts or not reading["amount"] or reading["amount"] in amounts
             both_named = transfers and known

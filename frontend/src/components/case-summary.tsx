@@ -5,7 +5,8 @@ import { cn } from '@/lib/utils'
 
 /** The whole case in ten seconds: what happened, what we did, and why. */
 export function CaseSummary({ item }: { item: CaseDetail }) {
-  const judgement = item.steps.findLast((step) => step.kind === 'JUDGE')
+  const decides = item.outcome === 'DUPLICATE' ? 'LINK' : 'JUDGE'
+  const judgement = item.steps.findLast((step) => step.kind === decides)
   return (
     <section className="grid gap-px overflow-hidden rounded-xl border bg-border md:grid-cols-2">
       <Answer question="What happened">

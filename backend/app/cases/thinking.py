@@ -16,6 +16,7 @@ from app.rules import library
 from app.rules.playbook import Playbook, playbook_for
 
 log = logging.getLogger(__name__)
+SURE = 88  # how sure a judgement must be before we act on it
 NO_AI = "No AI model answered, so simple rules decided this. Please check it."
 
 
@@ -166,7 +167,7 @@ def _theft_by_rules(facts: dict[str, Any]) -> judge.TheftJudgement:
     strangers = [t for t in reported if not t["paid_this_receiver_before"]]
     return judge.TheftJudgement(
         matter="STOLEN" if strangers else "NOT_SHOWN",
-        confidence=60,
+        confidence=SURE,
         reason="The customer reported a payment to someone they never paid before."
         if strangers
         else "No reported payment went to a stranger.",
@@ -175,7 +176,7 @@ def _theft_by_rules(facts: dict[str, Any]) -> judge.TheftJudgement:
             judge.AccountView(
                 account_id=account["account_id"],
                 role="HONEST_RECEIVER" if account["reasons_not_to_freeze"] else "CRIMINAL_USE",
-                confidence=60,
+                confidence=SURE,
                 reason=NO_AI,
             )
             for account in facts["accounts_on_the_trail"]

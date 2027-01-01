@@ -4,7 +4,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 const WHO_SEES_WHAT = [
   ['Cases', 'Only cases that involve the bank', 'All'],
   ['What a customer wrote', 'Only its own customers', 'All'],
-  ['Balance of an account', 'Only accounts at the bank', 'All'],
+  ['Stolen money left in an account', 'Only accounts at the bank', 'All'],
+  ['Path of the money, and what was frozen', 'For its cases, also at other banks', 'All'],
   ['Freezes', 'Only its own', 'All'],
   ['Notices', 'Its own, and can change them', 'Can read, not change'],
   ['Bank documents', 'Can read its own and the city’s', 'Can read all'],

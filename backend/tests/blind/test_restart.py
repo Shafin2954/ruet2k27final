@@ -1,7 +1,9 @@
 """Crash the service in the middle of a run, and check that nothing is lost or done twice.
 
 Starts its own copy on port 8022, so it needs BLIND_RESTART=1 besides BLIND_URL. BLIND_PROBLEMS says
-which problems to play. A kill is a crash: the service gets no time to tidy up.
+which problems to play. BLIND_CRASHES lists the crashes as `kind:number:seconds`: `CASE:2:15` kills
+the service when the second case is opened and starts it again after 15 real seconds. A kill is a
+crash: the service gets no time to tidy up.
 """
 
 import os
@@ -22,7 +24,7 @@ ADDRESS = f"http://127.0.0.1:{PORT}"
 ALLOWED = os.environ.get("BLIND_URL") and os.environ.get("BLIND_RESTART")
 PROBLEMS = os.environ.get("BLIND_PROBLEMS", "D6").split()
 SPEED = int(os.environ.get("BLIND_SPEED", "6"))
-DOWN = int(os.environ.get("BLIND_DOWN", "15"))
+CRASHES = os.environ.get("BLIND_CRASHES", "CASE:1:15 REQUEST_FREEZE:1:15 REQUEST_FREEZE:2:15")
 pytestmark = pytest.mark.skipif(not ALLOWED, reason="BLIND_URL and BLIND_RESTART are not set")
 
 
@@ -61,21 +63,21 @@ def count_of(client: httpx.Client, run: str, kind: str) -> int:
 
 @pytest.fixture(scope="module", params=PROBLEMS)
 def story(request) -> dict:
-    """One run with three crashes: after the first case and after two freeze requests."""
+    """One run, with the crashes that BLIND_CRASHES lists."""
     service = start_service()
     time.sleep(60)
     try:
         with city_client() as client:
             run = start_run(client, request.param, team_url(ADDRESS), SPEED)
-            for kind, number in (("CASE", 1), ("REQUEST_FREEZE", 1), ("REQUEST_FREEZE", 2)):
+            for kind, number, down in (crash.split(":") for crash in CRASHES.split()):
                 while (
-                    count_of(client, run, kind) < number
+                    count_of(client, run, kind) < int(number)
                     and read(client, f"/v1/runs/{run}")["status"] != "ENDED"
                 ):
                     time.sleep(0.3)
                 service.kill()
                 service.wait()
-                time.sleep(DOWN)
+                time.sleep(int(down))
                 service = start_service()
             wait_for_end(client, run)
             return full_story(client, run, request.param)
@@ -92,11 +94,11 @@ def test_every_case_is_closed(story):
 
 
 def test_no_action_is_done_twice(story):
-    """Only a renewed temporary freeze may be the same request again."""
+    """Only a renewed temporary freeze and a look at the list of requests may come again."""
     sent = Counter(
         (action["case_id"], action["type"], str(sorted(action["request"].items(), key=str)))
         for action in story["actions"]
-        if not (action["result"] or {}).get("renewed")
+        if action["type"] != "LIST_REQUESTS" and not (action["result"] or {}).get("renewed")
     )
     assert [what for what, times in sent.items() if times > 1] == []
 

@@ -128,6 +128,7 @@ async def _open_case(
                 raise
             opened = error.body
         claim = {
+            "by_owner": not reading["about_someone_elses_account"],
             "owner": reading["owner_name"]
             if reading["about_someone_elses_account"]
             else event["customer"]["name"],

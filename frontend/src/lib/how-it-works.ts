@@ -67,7 +67,7 @@ export const SCENES: Scene[] = [
           { label: 'A dispute, not a theft' },
           { label: 'The records don’t show it' },
         ],
-        why: 'We act at once from 75% certainty, because waiting loses money. After hearing the customer’s story, 60% is enough.',
+        why: 'We act from 88% certainty. Below that, we wait for the customer’s story and judge again. A wrong freeze hurts someone.',
       },
       {
         name: 'Protect the innocent',
@@ -177,7 +177,7 @@ export const SCENES: Scene[] = [
     ],
   },
   {
-    title: 'Why we built it this way',
+    title: 'Our engineering decisions',
     choicesTitle: 'Our options',
     connected: false,
     steps: [
@@ -189,11 +189,25 @@ export const SCENES: Scene[] = [
         why: 'One agent is hard to test, and one wrong sentence could freeze a family’s money.',
       },
       {
+        name: 'Which signs?',
+        actor: 'Code',
+        says: 'We took the warning signs from the city’s own notice, then added what bank records can show.',
+        choices: [{ label: 'Let the AI guess what looks odd' }, { label: 'One list of signs, worked out by code', chosen: true }],
+        why: 'The notice names three: money leaves fast, an account is suddenly busy, strangers pay on one night. We added a new SIM, a shared phone, and signs of honesty. One sign never decides.',
+      },
+      {
         name: 'Where are the rules?',
         actor: 'Code',
         says: 'We read the banks’ rules from their own documents.',
         choices: [{ label: 'Write the rules into our code' }, { label: 'Read the documents', chosen: true }],
         why: 'Banks change their rules, even during the night. Then we read the new document, and our code stays the same.',
+      },
+      {
+        name: 'The checklist',
+        actor: 'AI',
+        says: 'The AI turns a bank’s documents into one checklist. Code checks it.',
+        choices: [{ label: 'Search the documents again for every case' }, { label: 'Read once, then reuse the checklist', chosen: true }],
+        why: 'It lists the papers needed, the limits, and how long a freeze lasts. Code throws out anything from a document that isn’t valid today. A new document means a new checklist.',
       },
       {
         name: 'When to close?',
