@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from app.portal.access import ApprovedMember, BankMember
-from app.rules.library import BANKS, CITY_OFFICE, RULE_MAKERS, Document, in_force
+from app.rules.library import BANKS, CITY_OFFICE, RULE_MAKERS, Document, from_our_server, in_force
 from app.store.database import transaction
 from app.store.models import BankDocument, Notice, utc_now
 
@@ -24,7 +24,7 @@ class NoticeRequest(BaseModel):
 async def list_documents(viewer: ApprovedMember) -> list[dict[str, Any]]:
     """A bank reads its own documents and the city's. An admin reads all, even forgeries."""
     async with transaction() as session:
-        query = select(BankDocument).where(BankDocument.run_pk.is_(None))
+        query = select(BankDocument).where(from_our_server(), BankDocument.run_pk.is_(None))
         if viewer.role != "ADMIN":
             query = query.where(BankDocument.issuer.in_({viewer.bank, CITY_OFFICE}))
         rows = list(await session.scalars(query.order_by(BankDocument.document_id)))
@@ -48,7 +48,7 @@ async def read_document(viewer: ApprovedMember, document_id: str) -> dict[str, A
     async with transaction() as session:
         rows = await session.scalars(
             select(BankDocument)
-            .where(BankDocument.document_id == document_id)
+            .where(from_our_server(), BankDocument.document_id == document_id)
             .order_by(BankDocument.run_pk.is_not(None))
         )
         row = rows.first()

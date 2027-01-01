@@ -271,6 +271,9 @@ class Freezer:
         # The bank's answer beats our reading of its documents: don't use this document again.
         if reason in ("BASIS_INVALID", "POLICE_REPORT_REQUIRED", "OVER_LIMIT", "EVIDENCE_MISSING"):
             self.refused.setdefault(attempt.account_id, set()).add(attempt.basis)
+        if reason == "BASIS_INVALID":
+            await thinking.look_for_missed_documents()
+            self._playbooks.pop(bank, None)
         if reason == "WRONG_CHANNEL":
             self.other_channel ^= {bank}
         if reason == "DUPLICATE_REQUEST":

@@ -2,18 +2,20 @@
 case never stops because an AI provider is down.
 """
 
+import logging
 from typing import Any
 
 from app.ai import judge, reading, writing
 from app.ai.llm import NoAnswer, Purpose
 from app.cases.files import CaseRef, RunRef
 from app.city.client import CityError
-from app.city.gateway import city_for
+from app.city.gateway import city, city_for
 from app.durable import step
 from app.privacy import hide_phones
 from app.rules import library
 from app.rules.playbook import Playbook, playbook_for
 
+log = logging.getLogger(__name__)
 NO_AI = "No AI model answered, so simple rules decided this. Please check it."
 
 
@@ -106,6 +108,7 @@ async def answer_question(
     why: Purpose, run: RunRef, bank: str, day: str, question: str, facts: dict[str, Any]
 ) -> writing.Reply:
     """Find the documents that can answer, then answer from them and the bank's own notices."""
+    await library.wait_until_complete()
     issuers = {bank, library.CITY_OFFICE}
     to_come = await library.documents_to_come(issuers, day, run.pk)
     documents = await library.documents_in_force(issuers, day, run.pk) + to_come
@@ -137,10 +140,20 @@ async def answer_question(
 
 @step
 async def bank_playbook(run: RunRef, bank: str, day: str) -> Playbook | None:
+    await library.wait_until_complete()
     try:
         return await playbook_for(bank, day, run.pk)
     except NoAnswer:
         return None
+
+
+@step
+async def look_for_missed_documents() -> None:
+    """A bank says that our document isn't valid: perhaps there is a newer one."""
+    try:
+        await library.prepare_library(city())
+    except (CityError, NoAnswer) as error:
+        log.warning("Couldn't look for newer documents: %s", error)
 
 
 @step

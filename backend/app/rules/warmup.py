@@ -4,8 +4,6 @@ import asyncio
 import logging
 from datetime import date
 
-from app.ai.llm import NoAnswer
-from app.city.client import CityError
 from app.city.gateway import city
 from app.rules.library import BANKS, prepare_library
 from app.rules.playbook import playbook_for
@@ -21,8 +19,8 @@ async def learn_rules() -> None:
             added = await prepare_library(city())
             today = date.today().isoformat()
             await asyncio.gather(*(playbook_for(bank, today) for bank in BANKS))
-        except (CityError, NoAnswer) as error:
-            log.warning("The bank rules aren't ready yet: %s", error)
+        except Exception as error:  # whatever it is: without the rules we can't freeze anything
+            log.warning("The bank rules aren't ready yet: %s: %s", type(error).__name__, error)
             await asyncio.sleep(TRY_AGAIN_SECONDS)
         else:
             log.info("The bank rules are ready (%d new documents)", added)

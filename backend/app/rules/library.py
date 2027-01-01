@@ -1,16 +1,17 @@
 """The bank documents: download once, turn scans into text, and know which ones are in force."""
 
 import asyncio
-import io
+import logging
 from dataclasses import dataclass
 from typing import Any
 
-import pypdfium2
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, select
 
 from app.ai.llm import Purpose, ask
 from app.city.client import OUTSIDE_RUNS, CityClient
+from app.config import get_settings
+from app.pdf import copyable_text
 from app.store.database import transaction
 from app.store.models import BankDocument, Notice, Withdrawal
 
@@ -24,7 +25,10 @@ BANKS = {
 CITY_OFFICE = "CITY"
 # City Notice 1: a document from anyone else has no force.
 RULE_MAKERS = {*BANKS, CITY_OFFICE}
+PATIENCE = 30  # seconds that a case waits for the documents after a start
+log = logging.getLogger(__name__)
 _changing = asyncio.Lock()
+_complete = False
 
 
 @dataclass(frozen=True)
@@ -42,17 +46,47 @@ class Transcript(BaseModel):
     text: str
 
 
+def our_server() -> str:
+    return get_settings().city_url.rstrip("/")
+
+
+def from_our_server() -> ColumnElement[bool]:
+    return BankDocument.server == our_server()
+
+
 async def prepare_library(city: CityClient) -> int:
-    """Download the documents we don't have yet. Returns how many were added."""
+    """Download the documents we don't have yet. Returns how many were added.
+
+    If some fail, the others are kept, and the next call fetches only what is still missing.
+    """
+    global _complete
     async with transaction() as session:
         known = set(
             await session.scalars(
-                select(BankDocument.document_id).where(BankDocument.run_pk.is_(None))
+                select(BankDocument.document_id).where(
+                    from_our_server(), BankDocument.run_pk.is_(None)
+                )
             )
         )
     missing = [item for item in await city.documents() if item["id"] not in known]
-    await asyncio.gather(*(save_document(city, OUTSIDE_RUNS, item) for item in missing))
+    results = await asyncio.gather(
+        *(save_document(city, OUTSIDE_RUNS, item) for item in missing), return_exceptions=True
+    )
+    problems = [result for result in results if isinstance(result, BaseException)]
+    if problems:
+        log.warning("%d of %d bank documents are still missing", len(problems), len(missing))
+        raise problems[0]
+    _complete = True
     return len(missing)
+
+
+async def wait_until_complete() -> None:
+    """A rule that we haven't read yet could forbid what an older one allows."""
+    for _ in range(PATIENCE):
+        if _complete:
+            return
+        await asyncio.sleep(1)
+    log.warning("Working with the bank documents that we have: some may be missing")
 
 
 async def save_document(
@@ -64,6 +98,7 @@ async def save_document(
     async with transaction() as session:
         already = await session.scalar(
             select(BankDocument.id).where(
+                from_our_server(),
                 BankDocument.document_id == item["id"],
                 BankDocument.run_pk.is_(None) if run_pk is None else BankDocument.run_pk == run_pk,
             )
@@ -72,6 +107,7 @@ async def save_document(
             fields = ("issuer", "title", "issued", "effective", "replaces")
             session.add(
                 BankDocument(
+                    server=our_server(),
                     document_id=item["id"],
                     run_pk=run_pk,
                     body=body,
@@ -124,6 +160,7 @@ async def _documents_of(issuers: set[str], run_pk: int | None) -> tuple[list[Doc
     async with transaction() as session:
         rows = await session.scalars(
             select(BankDocument).where(
+                from_our_server(),
                 BankDocument.issuer.in_(issuers & RULE_MAKERS),
                 BankDocument.run_pk.is_(None) | (BankDocument.run_pk == run_pk),
             )
@@ -165,7 +202,7 @@ def _day(notice: Notice) -> str:
 
 
 async def _text_of_pdf(pdf: bytes, run_pk: int | None) -> str:
-    text = await asyncio.to_thread(_copyable_text, pdf)
+    text = await asyncio.to_thread(copyable_text, pdf)
     if len(text.strip()) > 50:
         return text
     transcript = await ask(
@@ -177,9 +214,3 @@ async def _text_of_pdf(pdf: bytes, run_pk: int | None) -> str:
         timeout=60,
     )
     return transcript.text
-
-
-def _copyable_text(pdf: bytes) -> str:
-    document = pypdfium2.PdfDocument(io.BytesIO(pdf))
-    pages = (document[number].get_textpage().get_text_range() for number in range(len(document)))
-    return "\n".join(pages).replace("\r", "")

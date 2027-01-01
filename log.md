@@ -217,3 +217,30 @@ money was gone when it was safe.
 
 **Not done yet**
 - If the AI says that it used a lesson, we believe it. We can't prove that the lesson changed its mind.
+
+---
+
+## Step 8: Practising on a computer as slow as the real one
+
+**What we did**
+Our free server on Render has a tenth of a processor. So we ran our service on the laptop with the same limits, an empty
+database, and both big problems at judging speed. The speed was fine: 3 to 9 seconds from a message to our first step,
+with less than half of the memory. But all freezes at Doel Wallet were refused.
+
+**Why**
+The program that opens PDF files can only do one file at a time. We gave it many at once. On the fast laptop that went well
+by luck. On the slow computer nine files failed, our task stopped **without telling anybody**, and we worked with an old
+Doel rule, because the letter that replaced it was among the nine. Like a cook who never got the page "recipe changed".
+
+**What we changed**
+- PDF files are read one at a time. A test reads 300 of them from 12 threads.
+- A document that fails is reported and fetched again, until all are there. A case waits up to 30 seconds for them.
+- If a bank says "this document isn't valid", we look for newer documents before we try again.
+- Documents now remember which city server they came from, so practice documents can't mix with the judges' ones.
+
+**What we rejected**
+- *A bigger server:* it would have hidden the fault, not removed it.
+
+**A judge may ask**
+- *What was your worst bug?* This one: it was silent, and it only showed on a slow computer. We found it because we
+  tested with the limits of the real server instead of trusting the laptop.

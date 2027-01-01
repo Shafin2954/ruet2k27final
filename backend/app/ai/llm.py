@@ -2,21 +2,19 @@
 
 import asyncio
 import base64
-import io
 import time
 from dataclasses import dataclass
 from functools import lru_cache
 
-import pypdfium2
 from openai import AsyncOpenAI, OpenAIError
 from pydantic import BaseModel
 
 from app.config import get_settings
+from app.pdf import pictures_of_pages
 from app.store.database import transaction
 from app.store.models import LlmCall
 
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
-MAX_PAGES = 4
 
 
 @dataclass(frozen=True)
@@ -127,12 +125,8 @@ def _client(provider: str) -> AsyncOpenAI:
 
 def _pages_as_images(pdf: bytes) -> list[dict]:
     """Scans have no text to copy, so the model looks at pictures of the pages."""
-    images = []
-    document = pypdfium2.PdfDocument(pdf)
-    for number in range(min(len(document), MAX_PAGES)):
-        picture = io.BytesIO()
-        document[number].render(scale=1.5).to_pil().convert("L").save(picture, "PNG")
-        data = base64.b64encode(picture.getvalue()).decode()
-        url = f"data:image/png;base64,{data}"
-        images.append({"type": "image_url", "image_url": {"url": url}})
-    return images
+    images = [base64.b64encode(picture).decode() for picture in pictures_of_pages(pdf)]
+    return [
+        {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{data}"}}
+        for data in images
+    ]

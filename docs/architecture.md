@@ -82,6 +82,8 @@ sequenceDiagram
 | What goes wrong | What we do |
 |---|---|
 | The database hiccups | Every step is tried up to five times; a case that still stops is shown to the admin |
+| A bank document can't be read | It is reported and fetched again until all are there; cases wait for it for up to 30 seconds |
+| A bank says our document isn't valid | We look for newer documents, and never cite that one again for this account |
 | The same event comes twice | The database keeps one row for each run and number |
 | We are killed mid-run | DBOS continues each case after its last finished step; the inbox gives us what we missed |
 | A bank doesn't answer a freeze request | It may have worked. We read the bank's own list until we know, and only then ask again |

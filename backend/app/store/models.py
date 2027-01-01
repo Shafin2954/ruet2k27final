@@ -172,12 +172,16 @@ class LlmCall(Base):
 
 
 class BankDocument(Base):
-    """A bank document as text. `run_pk` is set for a document that only one run received."""
+    """A bank document as text. `run_pk` is set for a document that only one run received.
+
+    The Test Runner and the Evaluator can use one id for different texts, so `server` tells whose.
+    """
 
     __tablename__ = "bank_documents"
-    __table_args__ = (UniqueConstraint("document_id", "run_pk"),)
+    __table_args__ = (UniqueConstraint("server", "document_id", "run_pk"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    server: Mapped[str] = mapped_column(String(200))
     document_id: Mapped[str] = mapped_column(String(40), index=True)
     run_pk: Mapped[int | None] = mapped_column(ForeignKey("runs.id"))
     issuer: Mapped[str] = mapped_column(String(80), index=True)
