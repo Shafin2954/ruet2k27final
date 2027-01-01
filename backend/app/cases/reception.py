@@ -20,16 +20,23 @@ from app.cases.release import release_workflow
 from app.cases.theft import theft_workflow
 from app.city.client import CityError
 from app.city.gateway import city_for
+from app.durable import crash_report, step
 from app.rules.library import BANKS
 
-_save_message = DBOS.step()(files.save_message)
-_save_reply = DBOS.step()(files.save_reply)
-_add_message = DBOS.step()(files.add_message)
+_save_message = step(files.save_message)
+_save_reply = step(files.save_reply)
+_add_message = step(files.add_message)
 
 
 @DBOS.workflow()
 async def message_workflow(run: RunRef, event: dict[str, Any]) -> None:
     desk = Desk(run, f"msg{event['id']}", message_id=event["id"])
+    async with crash_report(desk):
+        await _receive(desk, event)
+
+
+async def _receive(desk: Desk, event: dict[str, Any]) -> None:
+    run = desk.run
     why = thinking.purpose("read message", run, None, event["id"])
     reading = await thinking.read_message(why, event)
     await _complete(desk, event, reading)
@@ -100,7 +107,7 @@ async def _report(desk: Desk, event: dict[str, Any], reading: Reading) -> None:
     await desk.note("LINK", "One more message about the same theft", ok=joined)
 
 
-@DBOS.step()
+@step
 async def _open_case(
     run: RunRef, event: dict[str, Any], reading: dict[str, Any], kind: str
 ) -> tuple[CaseRef, bool]:
@@ -152,6 +159,11 @@ async def details_workflow(case: CaseRef, message_id: str, start_at: int) -> Non
     """Someone asks about an account that isn't theirs."""
     desk = Desk(case.run, f"case{case.pk}", case, message_id)
     desk.events_read = start_at
+    async with crash_report(desk):
+        await _work_on_details(desk, message_id)
+
+
+async def _work_on_details(desk: Desk, message_id: str) -> None:
     message = (await desk.messages())[0]
     wanted = [i for i in message["reading"]["account_ids"] if i not in message["accounts"]]
     records = Records(desk)

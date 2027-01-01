@@ -20,6 +20,7 @@ from app.cases.interview import Interview
 from app.cases.planner import NOT_WORTH_FREEZING, EvidenceBag
 from app.cases.records import Records
 from app.cases.tracing import CASH, Trail
+from app.durable import crash_report
 
 SURE = 75  # act on the first look
 SURE_ENOUGH = 60  # act after hearing the caller's story
@@ -296,6 +297,11 @@ class TheftCase:
 async def theft_workflow(case: CaseRef, message_id: str, start_at: int) -> None:
     desk = Desk(case.run, f"case{case.pk}", case, message_id)
     desk.events_read = start_at
+    async with crash_report(desk):
+        await _work_on_theft(desk, message_id)
+
+
+async def _work_on_theft(desk: Desk, message_id: str) -> None:
     messages = await desk.messages()
     now, ends, over = await desk.clock()
     work = TheftCase(

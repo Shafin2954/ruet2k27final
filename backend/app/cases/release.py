@@ -13,16 +13,22 @@ from app.cases.identity import hear_answers, passes_full_check
 from app.cases.interview import Interview
 from app.cases.planner import EvidenceBag
 from app.cases.records import Records
+from app.durable import crash_report, step
 
 SURE_ENOUGH = 65
 
-_freeze_owner = DBOS.step()(freeze_owner)
+_freeze_owner = step(freeze_owner)
 
 
 @DBOS.workflow()
 async def release_workflow(case: CaseRef, message_id: str, start_at: int) -> None:
     desk = Desk(case.run, f"case{case.pk}", case, message_id)
     desk.events_read = start_at
+    async with crash_report(desk):
+        await _work_on_release(desk, message_id)
+
+
+async def _work_on_release(desk: Desk, message_id: str) -> None:
     message = (await desk.messages())[0]
     interview = Interview(desk, [message_id])
     records = Records(desk)

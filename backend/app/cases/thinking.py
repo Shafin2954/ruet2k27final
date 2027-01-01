@@ -4,14 +4,13 @@ case never stops because an AI provider is down.
 
 from typing import Any
 
-from dbos import DBOS
-
 from app.ai import judge, reading, writing
 from app.ai.llm import NoAnswer, Purpose
 from app.cases import files
 from app.cases.files import CaseRef, RunRef
 from app.city.client import CityError
 from app.city.gateway import city_for
+from app.durable import step
 from app.privacy import hide_phones
 from app.rules import library
 from app.rules.playbook import Playbook, playbook_for
@@ -23,7 +22,7 @@ def purpose(name: str, run: RunRef, case: CaseRef | None, message_id: str | None
     return Purpose(name, run.pk, case.pk if case else None, message_id)
 
 
-@DBOS.step()
+@step
 async def read_message(why: Purpose, event: dict[str, Any]) -> reading.Reading:
     try:
         return await reading.read_message(why, event)
@@ -43,7 +42,7 @@ async def read_message(why: Purpose, event: dict[str, Any]) -> reading.Reading:
         )
 
 
-@DBOS.step()
+@step
 async def read_file(why: Purpose, run: RunRef, url: str) -> reading.FileReading | None:
     try:
         pdf = await (await city_for(run.pk)).file(run.run_id, url)
@@ -53,7 +52,7 @@ async def read_file(why: Purpose, run: RunRef, url: str) -> reading.FileReading 
     return reading.FileReading.model_validate(hide_phones(found.model_dump()))
 
 
-@DBOS.step()
+@step
 async def judge_theft(why: Purpose, facts: dict[str, Any]) -> judge.TheftJudgement:
     try:
         return await judge.judge_theft(why, facts)
@@ -61,7 +60,7 @@ async def judge_theft(why: Purpose, facts: dict[str, Any]) -> judge.TheftJudgeme
         return _theft_by_rules(facts)
 
 
-@DBOS.step()
+@step
 async def judge_release(why: Purpose, facts: dict[str, Any]) -> judge.ReleaseJudgement:
     try:
         return await judge.judge_release(why, facts)
@@ -74,7 +73,7 @@ async def judge_release(why: Purpose, facts: dict[str, Any]) -> judge.ReleaseJud
         )
 
 
-@DBOS.step()
+@step
 async def judge_identity(why: Purpose, facts: dict[str, Any]) -> judge.IdentityJudgement:
     try:
         return await judge.judge_identity(why, facts)
@@ -82,7 +81,7 @@ async def judge_identity(why: Purpose, facts: dict[str, Any]) -> judge.IdentityJ
         return judge.IdentityJudgement(describes_activity_correctly=False, reason=NO_AI)
 
 
-@DBOS.step()
+@step
 async def write_closing(why: Purpose, facts: dict[str, Any]) -> writing.Closing:
     try:
         return await writing.write_closing(why, facts)
@@ -94,7 +93,7 @@ async def write_closing(why: Purpose, facts: dict[str, Any]) -> writing.Closing:
         )
 
 
-@DBOS.step()
+@step
 async def write_update(why: Purpose, facts: dict[str, Any]) -> str:
     try:
         return await writing.write_update(why, facts)
@@ -102,7 +101,7 @@ async def write_update(why: Purpose, facts: dict[str, Any]) -> str:
         return "Dhonnobad. Apnar message amra peyechi."
 
 
-@DBOS.step()
+@step
 async def answer_question(
     why: Purpose, run: RunRef, bank: str, day: str, question: str, facts: dict[str, Any]
 ) -> writing.Reply:
@@ -136,7 +135,7 @@ async def answer_question(
         )
 
 
-@DBOS.step()
+@step
 async def bank_playbook(run: RunRef, bank: str, day: str) -> Playbook | None:
     try:
         return await playbook_for(bank, day, run.pk)
@@ -144,12 +143,12 @@ async def bank_playbook(run: RunRef, bank: str, day: str) -> Playbook | None:
         return None
 
 
-@DBOS.step()
+@step
 async def apply_rule_change(run: RunRef, event: dict[str, Any]) -> None:
     await library.apply_rule_change(run.pk, run.run_id, await city_for(run.pk), event)
 
 
-@DBOS.step()
+@step
 async def corrections(kind: str) -> list[str]:
     return await files.latest_corrections(kind)
 

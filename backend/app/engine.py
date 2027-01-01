@@ -13,6 +13,7 @@ from app.cases.thinking import apply_rule_change
 from app.city import intake
 from app.city.client import CityError
 from app.city.gateway import city, city_for
+from app.durable import step
 from app.store.database import transaction
 from app.store.models import Run
 
@@ -79,12 +80,12 @@ async def resume_runs() -> None:
         await start_run(run)
 
 
-@DBOS.step()
+@step
 async def _listen(run: RunRef, after: int) -> list[dict[str, Any]]:
     return await intake.events_after(run.pk, after, LISTEN_SECONDS)
 
 
-@DBOS.step()
+@step
 async def _catch_up(run: RunRef, after: int) -> bool:
     """Nothing came for a while: ask the city if we missed something. True if the run is gone."""
     async with transaction() as session:
@@ -101,7 +102,7 @@ async def _inbox(run: RunRef, after: int) -> list[dict[str, Any]]:
     return (await city().get(run.run_id, "/inbox", after=after))["events"]
 
 
-@DBOS.step()
+@step
 async def _connect(run: RunRef, bank: str, token: str) -> bool:
     """Send the bank's token back. False if this is a late event of a run that is over."""
     client = await city_for(run.pk)
@@ -118,7 +119,7 @@ async def _connect(run: RunRef, bank: str, token: str) -> bool:
     return True
 
 
-@DBOS.step()
+@step
 async def _start_clock(run: RunRef, event: dict[str, Any]) -> None:
     received = await intake.received_at(run.pk, event["n"])
     async with transaction() as session:
@@ -129,7 +130,7 @@ async def _start_clock(run: RunRef, event: dict[str, Any]) -> None:
         row.clock_started_at = received or datetime.now(UTC)
 
 
-@DBOS.step()
+@step
 async def _finish(run: RunRef) -> None:
     await _mark_ended(run.pk)
 

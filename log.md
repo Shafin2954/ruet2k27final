@@ -159,3 +159,27 @@ and nothing was asked twice.
 - We don't know why that bank ended the freeze early. We only made sure that it can't hurt us.
 - The AI reads the rules, so it can misread a new one. Code catches the mistakes that we know of, and a bank's refusal
   makes us try another way, but a rule of a completely new kind could still be missed.
+
+---
+
+## Step 6: The first try on the real database (1 Jan, about 10 AM)
+
+**What happened**
+Every message failed. On our laptop we used a small file as the database, and it was new each time. The real database was made
+early this morning, and its tables lacked columns that we added later. Our code only creates missing *tables*. Like a form
+that got four new questions while the office still hands out the old paper.
+
+**What we changed**
+- Added the missing columns, without deleting anything.
+- The backend now **refuses to start** when a table is outdated. A failed start is loud; a failed message at 11 PM is not.
+- Each step is **tried up to five times** when something breaks for a moment, such as a lost connection. Before, one hiccup
+  could end a whole case.
+- If a case still stops, the admin sees it under Activity.
+
+**What we rejected**
+- *A migration tool (Alembic):* right for a product that lives for years, too much for tables that change for one day. It is
+  the first thing that we would add next.
+
+**A judge may ask**
+- *How do you know that it works where it is deployed?* We don't trust the laptop: we play the full problems against the real
+  database at judging speed.

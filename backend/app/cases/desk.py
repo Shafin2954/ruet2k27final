@@ -5,21 +5,20 @@ back instead of done again. Every method also leaves a line in the audit trail.
 from datetime import datetime, timedelta
 from typing import Any
 
-from dbos import DBOS
-
 from app.cases import files
 from app.cases.files import CaseRef, RunRef
 from app.city import intake
 from app.city.client import CityError
 from app.city.clock import city_now, parse, real_seconds
 from app.city.gateway import city_for
+from app.durable import step
 from app.privacy import hide_phones
 
 # Sending these twice is harmless. The others lock or move money: find out first.
 HARMLESS = {"ASK_CALLER", "WATCH_ACCOUNT", "SEND_CODE", "LIST_REQUESTS"}
 
 
-@DBOS.step()
+@step
 async def _read(run: RunRef, path: str, params: dict[str, str]) -> dict[str, Any]:
     try:
         return hide_phones(await (await city_for(run.pk)).get(run.run_id, path, **params))
@@ -27,7 +26,7 @@ async def _read(run: RunRef, path: str, params: dict[str, str]) -> dict[str, Any
         return {"error": error.code}
 
 
-@DBOS.step()
+@step
 async def _post(run: RunRef, path: str, body: dict[str, Any]) -> dict[str, Any]:
     try:
         return await (await city_for(run.pk)).post(run.run_id, path, body)
@@ -35,7 +34,7 @@ async def _post(run: RunRef, path: str, body: dict[str, Any]) -> dict[str, Any]:
         return {"error": error.code, **error.body}
 
 
-@DBOS.step()
+@step
 async def _act(case: CaseRef, key: str, body: dict[str, Any]) -> dict[str, Any]:
     """Start an action. `{"error": "BANK_TIMEOUT"}` means that it may or may not have worked."""
     earlier = await files.remember_action(case, key, body)
@@ -60,12 +59,12 @@ async def _act(case: CaseRef, key: str, body: dict[str, Any]) -> dict[str, Any]:
     raise AssertionError("the loop above always returns")
 
 
-@DBOS.step()
+@step
 async def _wait_for_events(run: RunRef, after: int, seconds: float) -> list[dict[str, Any]]:
     return await intake.events_after(run.pk, after, seconds)
 
 
-@DBOS.step()
+@step
 async def _clock(run: RunRef) -> dict[str, Any]:
     row = await files.load_run(run.pk)
     now = city_now(row)
@@ -78,7 +77,7 @@ async def _clock(run: RunRef) -> dict[str, Any]:
     }
 
 
-@DBOS.step()
+@step
 async def _download(run: RunRef, url: str) -> bytes | None:
     try:
         return await (await city_for(run.pk)).file(run.run_id, url)
@@ -86,11 +85,11 @@ async def _download(run: RunRef, url: str) -> bytes | None:
         return None
 
 
-_write_step = DBOS.step()(files.write_step)
-_describe = DBOS.step()(files.describe_case)
-_save_freeze = DBOS.step()(files.save_freeze)
-_close_file = DBOS.step()(files.close_file)
-_messages = DBOS.step()(files.messages_of_case)
+_write_step = step(files.write_step)
+_describe = step(files.describe_case)
+_save_freeze = step(files.save_freeze)
+_close_file = step(files.close_file)
+_messages = step(files.messages_of_case)
 
 
 class Desk:
