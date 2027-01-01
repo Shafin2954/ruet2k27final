@@ -94,7 +94,13 @@ async def read_case(viewer: ApprovedMember, case_pk: int) -> dict[str, Any]:
             "freezes": [freeze_view(row, case) for row in freezes if _may_see(viewer, row.bank)],
             "linked": await _linked(session, viewer, case),
             "corrections": [
-                {"was_right": c.was_right, "lesson": c.lesson, "by": c.written_by, "bank": c.bank}
+                {
+                    "id": c.id,
+                    "was_right": c.was_right,
+                    "lesson": c.lesson,
+                    "by": c.written_by,
+                    "bank": c.bank,
+                }
                 for c in corrections
             ],
         }
@@ -118,6 +124,20 @@ async def correct(viewer: BankMember, case_pk: int, request: CorrectionRequest) 
             )
         )
     return {"status": "saved"}
+
+
+@router.delete("/cases/{case_pk}/corrections/{correction_id}")
+async def take_back(viewer: BankMember, case_pk: int, correction_id: int) -> dict[str, str]:
+    """Officers may remove their own review. Later judgements no longer read its lesson."""
+    async with transaction() as session:
+        await _visible_case(session, viewer, case_pk)
+        correction = await session.get(Correction, correction_id)
+        if correction is None or correction.case_pk != case_pk:
+            raise HTTPException(404, "No such review")
+        if correction.written_by != viewer.email:
+            raise HTTPException(403, "Only the officer who wrote a review can take it back")
+        await session.delete(correction)
+    return {"status": "removed"}
 
 
 @router.get("/freezes")

@@ -192,12 +192,25 @@ function Review({ item }: { item: CaseDetail }) {
     },
     onError: (error) => toast.error(error.message),
   })
+  const takeBack = useMutation({
+    mutationFn: (id: number) => api(`/cases/${item.id}/corrections/${id}`, 'DELETE'),
+    onSuccess: async () => {
+      toast.success('Taken back. Later cases will no longer use it.')
+      await queries.invalidateQueries({ queryKey: ['cases', String(item.id)] })
+    },
+    onError: (error) => toast.error(error.message),
+  })
   return (
     <div className="space-y-5">
-      {item.corrections.map((correction, index) => (
-        <p key={index} className="text-sm">
+      {item.corrections.map((correction) => (
+        <p key={correction.id} className="text-sm">
           <Tag tone={correction.was_right ? 'good' : 'bad'}>{words(correction.was_right ? 'RIGHT' : 'WRONG')}</Tag>{' '}
-          {correction.lesson} <span className="text-muted-foreground">({correction.by})</span>
+          {correction.lesson} <span className="text-muted-foreground">({correction.by})</span>{' '}
+          {correction.by === me?.email && (
+            <Button variant="outline" size="sm" disabled={takeBack.isPending} onClick={() => takeBack.mutate(correction.id)}>
+              Take back
+            </Button>
+          )}
         </p>
       ))}
       {me?.role === 'BANK' ? (

@@ -97,7 +97,7 @@ export interface CaseDetail extends CaseSummary {
   steps: Step[]
   freezes: Freeze[]
   linked: LinkedCase[]
-  corrections: { was_right: boolean; lesson: string; by: string; bank: string }[]
+  corrections: { id: number; was_right: boolean; lesson: string; by: string; bank: string }[]
 }
 
 export interface DocumentSummary {

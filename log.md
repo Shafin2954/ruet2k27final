@@ -476,6 +476,14 @@ instructions with luna on these same cases, so luna has an advantage. We didn't 
 - *Why not just tell the AI to be more careful?* We tried. A new sentence fixed one case, and then the liar won 8 times out
   of 10. We only saw it because we repeated each case ten times. So the limits are in code, where they don't change by luck.
 
+## Step 15b: Taking a review back
+
+An officer can be wrong too. Until now a review stayed for ever, and every later case read it. Now the officer who wrote it
+sees a "Take back" button. Nobody else can remove it, and later cases no longer use the lesson.
+
+**What doesn't work yet:** cases that already used the lesson aren't judged again. Lessons never expire, and no second officer
+has to agree before all banks use one.
+
 ## Step 16: What if hundreds of people report at once?
 
 **What we tried:** we sent 100 and then 300 fake reports in the same second to a copy on the laptop, without AI. Every report
