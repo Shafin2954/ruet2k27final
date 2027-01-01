@@ -43,8 +43,8 @@ message_to_caller: {TO_CUSTOMER} Tell them what was done and what
 was not possible. They wrote to their own bank and you answer for it, so never tell them to contact
 or inform their bank, or to send something that they have sent already. End with one useful step
 for their safety that fits what happened, such as changing the PIN, removing an app, or filing a
-police report (GD) if they have none. Only if `freezes_lifted` names a freeze: say that its money
-never left their account and they can use it right away.
+police report (GD) if they have none. `where_the_money_is` was worked out from the records: repeat
+it in your own words, add nothing to it and never contradict it.
 
 report_to_bank: for a fraud officer, always in English with English digits. In four to eight
 sentences: what was reported, what the records showed, each freeze with its account, amount and

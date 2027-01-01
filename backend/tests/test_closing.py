@@ -8,7 +8,8 @@ import pytest
 from app.ai.writing import Closing
 from app.cases import thinking
 from app.cases.closing import close_case
-from app.cases.theft import TheftCase
+from app.cases.release import where_released_money_is
+from app.cases.theft import TheftCase, where_stolen_money_is
 
 
 class FakeDesk:
@@ -60,3 +61,18 @@ def test_a_safe_case_closes_earlier(frozen, busy, minutes_left, closes):
     )
     ends = datetime(2027, 1, 2, 0, 15)
     assert work.finished(ends - timedelta(minutes=minutes_left), ends) is closes
+
+
+def test_a_victim_is_never_told_to_use_frozen_money():
+    for frozen, cash in [(50_000, 0), (30_000, 20_000), (0, 0)]:
+        said = where_stolen_money_is(50_000, frozen, cash)
+        assert "can't use it now" in said
+        assert "right away" not in said
+    assert "20,000 Tk was taken out as cash" in where_stolen_money_is(50_000, 30_000, 20_000)
+    assert "50,000 Tk could not be frozen" in where_stolen_money_is(50_000, 0, 0)
+
+
+def test_only_a_lifted_freeze_makes_money_usable():
+    assert "right away" in where_released_money_is(1, 1)
+    assert "right away" not in where_released_money_is(1, 2)
+    assert "still frozen" in where_released_money_is(0, 1)

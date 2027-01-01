@@ -356,6 +356,22 @@ def _criminal(view: AccountView) -> bool:
     return view.role == "CRIMINAL_USE" and view.confidence >= SURE_ENOUGH
 
 
+def where_stolen_money_is(stolen: int, frozen: int, cashed_out: int) -> str:
+    """Said by code, because a customer acts on it."""
+    if not stolen:
+        return "We found no stolen money, so nothing was frozen and nothing comes back from us."
+    parts = [f"The {stolen:,} Tk left the customer's account, and the customer can't use it now."]
+    if frozen:
+        parts.append(
+            f"{frozen:,} Tk is frozen in accounts that received it, and nobody can take it out."
+        )
+    if cashed_out:
+        parts.append(f"{cashed_out:,} Tk was taken out as cash before it could be frozen.")
+    if stolen > frozen + cashed_out:
+        parts.append(f"{stolen - frozen - cashed_out:,} Tk could not be frozen.")
+    return " ".join(parts)
+
+
 def _closing_facts(work: TheftCase) -> dict[str, Any]:
     verdict = work.verdict
     return {
@@ -370,6 +386,11 @@ def _closing_facts(work: TheftCase) -> dict[str, Any]:
         "stolen_total": work.trail.stolen if work.stolen else 0,
         "frozen_for_good": work.freezer.total_for_good,
         "taken_out_as_cash": work.trail.cashed_out if work.stolen else 0,
+        "where_the_money_is": where_stolen_money_is(
+            work.trail.stolen if work.stolen else 0,
+            work.freezer.total_for_good,
+            work.trail.cashed_out if work.stolen else 0,
+        ),
         "stolen_transfers": verdict.stolen_transfers if verdict and work.stolen else [],
         "path_of_the_money": work.trail.as_map()["hops"],
         "accounts": [view.model_dump() for view in verdict.accounts] if verdict else [],

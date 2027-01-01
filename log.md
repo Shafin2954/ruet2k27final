@@ -356,6 +356,12 @@ saw that one crash near the end could leave finished cases without a closing.
 - Closing as soon as the money is frozen. Closing is final, and a bank can change its rule later in the night. Then an old
   freeze may need to be confirmed again, and a closed case can't do that.
 
+**A mistake we made on the way**
+Our first version told the AI: "if a freeze was lifted, say that the money can be used now". In a full test it said that to
+a theft victim too, whose money was frozen in the thief's account. Every decision was right, and the letter was still
+wrong. Now our code works out where the money is and how much of it, and the AI only puts that into friendly words.
+
 **A judge may ask**
-- *Who checks what the AI writes?* The AI gets only the facts of its own case, and someone who doesn't own the account only
-  hears that we got the report. The wording itself is not checked by code, so a clumsy sentence is still possible.
+- *Who checks what the AI writes?* The facts come from code: where the money is, and how much is frozen or gone. Someone who
+  doesn't own the account only hears that we got the report. The wording itself is not checked by code, so a clumsy
+  sentence is still possible.

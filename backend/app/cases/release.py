@@ -78,7 +78,12 @@ async def _work_on_release(desk: Desk, message_id: str) -> None:
         if done:
             lifted.append(freeze["freeze_id"])
     outcome = "RELEASED" if len(lifted) == len(frozen) else "RELEASE_REFUSED"
-    facts |= {"reason": " ".join(reasons), "freezes_lifted": lifted, "freezes_asked": len(frozen)}
+    facts |= {
+        "reason": " ".join(reasons),
+        "freezes_lifted": lifted,
+        "freezes_asked": len(frozen),
+        "where_the_money_is": where_released_money_is(len(lifted), len(frozen)),
+    }
     banks = {account["bank"] for account, _ in frozen}
     amount = sum(freeze["amount"] for _, freeze in frozen)
     await desk.describe(banks=banks, victim_account=accounts[0], frozen_amount=amount)
@@ -164,6 +169,15 @@ async def _decide(
         evidence=body["evidence"],
     )
     return lifted, verdict.reason
+
+
+def where_released_money_is(lifted: int, asked: int) -> str:
+    """Said by code, because a customer acts on it."""
+    if lifted == asked:
+        return "In the customer's own account, where it always was. They can use it right away."
+    if lifted:
+        return "In the account. Only part of it can be used: the rest is still frozen."
+    return "In the account, still frozen. It can't be used or taken out for now."
 
 
 def _frozen_payment(

@@ -53,6 +53,14 @@ def wait_for_end(client: httpx.Client, run: str) -> None:
     time.sleep(2)
 
 
+def frozen_by(actions: list[dict], case: str) -> set[str]:
+    """The freezes that a case made, also those behind a request that the bank never answered."""
+    results = [a["result"] or {} for a in actions if a["case_id"] == case]
+    made = [r for r in results if r.get("kind")]
+    made += [request for r in results for request in r.get("requests", [])]
+    return {item["freeze_id"] for item in made if item.get("freeze_id")}
+
+
 def full_story(client: httpx.Client, run: str, problem: str = "") -> dict:
     """All that the city saw in a run: its events, and every request that changed something."""
     board = read(client, "/dashboard", run=run, after=0, log=0)["run"]
@@ -66,13 +74,18 @@ def full_story(client: httpx.Client, run: str, problem: str = "") -> dict:
         for entry in entries
         if entry["way"] == "received" and f"/v1/runs/{run}" in entry["url"]
     ]
+    cases = [
+        case | {"freeze_ids": sorted(frozen_by(board["actions"], case["case_id"]))}
+        for case in board["cases"]
+    ]
+    freezes = {freeze for case in cases for freeze in case["freeze_ids"]}
     return {
         "run": run,
         "problem": problem or board["problem"],
         "events": read(client, f"/v1/runs/{run}/inbox", after=0)["events"],
-        "cases": board["cases"],
+        "cases": cases,
         "actions": board["actions"],
-        "freezes": board["freezes"],
+        "freezes": [read(client, f"/v1/runs/{run}/freezes/{freeze}") for freeze in sorted(freezes)],
         "requests": [
             {key: call[key] for key in ("city_time", "method", "path", "status", "body", "answer")}
             for call in calls

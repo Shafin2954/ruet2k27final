@@ -23,14 +23,25 @@ See again: `play.py D5`. Sure.
   "The role of BC-3318 remains unclear", but BC-3318 is the victim's own account.
 - D5, R-65, report: "The account number is not included in the supplied record". A bank officer can't know what the
   "supplied record" is, and the account is known: NB-2093.
+- D7, R-67, report of the release request: "the account identifier was not provided in the case data".
+- D8, R-69, report: "No cash withdrawal was recorded". The city shows 50,000 taken out as cash from that same account
+  (OH-8056) at 00:02, nine minutes before the report was written. The stolen 50,000 is still frozen there, because the
+  account also had other money, so only the sentence is wrong. It looks like an old reading of the account.
+- D8, R-69, letter: asks the customer to have "device o authentication logs" checked. Few customers know what that means.
 Statement 12: "Sound reasons and evidence"; 9: a bank officer reviews this. Sure of the facts.
 
-### 3. Letters send customers to "your bank", though they wrote to their bank (small)
+### 3. Three reports cast doubt on the victim without a reason (small)
+D4: "The role of BC-3318 remains unclear". D8: the records "do not establish whether BC-7702 was compromised or deliberately
+used by its owner". D9 (R-71): "do not establish whether DW-5108's holder knowingly participated", about a mother who gave
+her PIN to a false office worker. Nothing in the records points at these people. Statement 9 asks for "what the system was
+unsure about", but this is no doubt that the case raised. Expected: real doubts only. Sure that the sentences are there.
+
+### 4. Letters send customers to "your bank", though they wrote to their bank (small)
 D1, D2, D3, D4, D5: "apnar bank-e jogajog kore ghotonati janan" (contact your bank and tell them what happened). The customer
 is logged in at the bank and has just told it. Statement 2: "Customers write to it through their own bank". Expected: say
 what happens next, or what to do for safety (change the PIN, file a GD). Sure.
 
-### 4. A finished theft case stays open until about 4 city minutes before the end (question)
+### 5. A finished theft case stays open until about 4 city minutes before the end (question)
 D1, D2, D4: the permanent freeze was in place at 23:04, 23:05 and 23:13, and the case closed at 23:51 in every run. The
 caller hears nothing for about 40 city minutes, and if the service is down in the last minutes of a run, every case is
 left without an outcome. If waiting is deliberate (to see whether money moves), a case whose whole sum is held by a
@@ -40,7 +51,13 @@ permanent freeze has nothing left to wait for. Statement 4: "It closes each case
 
 - Event API (`test_event_api.py`, 20 checks): a missing or wrong key gives 401, a broken body gives a 4xx and the
   service lives on, the same event three times gives 200 each time, events out of order are accepted, answers are fast.
-- D1 to D5: every decision, amount, document, piece of evidence and outcome was as expected below, with no refused request,
+- D8: OHB didn't answer the freeze request (504). The service didn't ask twice: it looked with `LIST_REQUESTS` until the
+  freeze was there. It sent channel NIGHT at 23:30:37, as OH-C07 wants.
+- D7 and D9: a frozen person writes to complain. The service asks where the money came from, keeps the freeze, and tells
+  nothing about the victim.
+- D6: one freeze renewed twice and confirmed one minute after the police report came; the son is told only that the report
+  was received.
+- D1 to D9: every decision, amount, document, piece of evidence and outcome was as expected below, with no refused request,
   and each freeze was in place long before the cash-out. No other person's name, account or phone in a letter.
 - `docs/spec.md` against the statement: no disagreement found in the sections about the run, banks, records and judging.
 
