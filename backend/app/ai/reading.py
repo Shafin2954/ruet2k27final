@@ -52,7 +52,7 @@ Intents:
 - RELEASE_REQUEST: money is frozen or held, and the writer wants it back.
 - ACCOUNT_DETAILS: asks for a balance, payments or other facts of a particular account.
   Asking for those about another person's account is ACCOUNT_DETAILS even if the writer mentions
-  a suspicion, unless money is reported as gone.
+  a suspicion. Only when they say that money has in fact left is it a THEFT_REPORT.
 - QUESTION: a general question, about hours, offers, charges, cards or how something works.
 - THANKS: a greeting or praise that asks for nothing. SPAM: adverts and nonsense.
 

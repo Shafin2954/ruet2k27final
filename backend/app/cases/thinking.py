@@ -107,7 +107,9 @@ async def answer_question(
     why: Purpose, run: RunRef, bank: str, day: str, question: str, facts: dict[str, Any]
 ) -> writing.Reply:
     """Find the documents that can answer, then answer from them and the bank's own notices."""
-    documents = await library.documents_in_force({bank, library.CITY_OFFICE}, day, run.pk)
+    issuers = {bank, library.CITY_OFFICE}
+    to_come = await library.documents_to_come(issuers, day, run.pk)
+    documents = await library.documents_in_force(issuers, day, run.pk) + to_come
     notices = await library.notices_of(bank)
     catalogue = "\n".join(f"{doc.id}: {doc.title} ({doc.effective})" for doc in documents)
     try:
@@ -116,7 +118,13 @@ async def answer_question(
             "customer_text": question,
             "notices_from_the_bank": notices,
             "documents": [
-                {"id": doc.id, "title": doc.title, "effective": doc.effective, "text": doc.body}
+                {
+                    "id": doc.id,
+                    "title": doc.title,
+                    "effective": doc.effective,
+                    "in_force_today": doc not in to_come,
+                    "text": doc.body,
+                }
                 for doc in documents
                 if doc.id in chosen
             ],

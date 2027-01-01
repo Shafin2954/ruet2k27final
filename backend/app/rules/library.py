@@ -108,6 +108,19 @@ async def documents_in_force(
     issuers: set[str], day: str, run_pk: int | None = None
 ) -> list[Document]:
     """What these issuers have in force on a day (`2027-01-01`), as one run sees it."""
+    found, withdrawn = await _documents_of(issuers, run_pk)
+    return in_force(found, day, withdrawn)
+
+
+async def documents_to_come(
+    issuers: set[str], day: str, run_pk: int | None = None
+) -> list[Document]:
+    """Announced, but not in force yet. They may answer a question, never allow a freeze."""
+    found, withdrawn = await _documents_of(issuers, run_pk)
+    return [item for item in found if item.effective > day and item.id not in withdrawn]
+
+
+async def _documents_of(issuers: set[str], run_pk: int | None) -> tuple[list[Document], set[str]]:
     async with transaction() as session:
         rows = await session.scalars(
             select(BankDocument).where(
@@ -130,7 +143,7 @@ async def documents_in_force(
         withdrawn = set(
             await session.scalars(select(Withdrawal.document_id).where(Withdrawal.run_pk == run_pk))
         )
-    return in_force(found, day, withdrawn)
+    return found, withdrawn
 
 
 def in_force(documents: list[Document], day: str, withdrawn: set[str]) -> list[Document]:

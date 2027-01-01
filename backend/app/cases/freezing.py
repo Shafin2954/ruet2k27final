@@ -20,8 +20,10 @@ from app.city.clock import parse
 from app.rules.playbook import FreezeRoute, Playbook
 
 HOLDS_MONEY = {"STARTING", "ACTIVE", "UNDER_REVIEW"}
-RENEW_BEFORE = timedelta(minutes=13)  # a request takes about 6
+RENEW_AFTER = 0.25  # of the written time: a bank may end a freeze well before its own rule says
+DEFAULT_MINUTES = 30
 ASK_AGAIN_AFTER = timedelta(minutes=3)
+ASK_THE_LIST_AFTER = timedelta(minutes=1)
 MAX_TRIES = 4
 
 
@@ -36,6 +38,7 @@ class Attempt:
     basis: str = ""
     freeze_id: str = ""
     evidence: list[str] = field(default_factory=list)
+    check_at: datetime | None = None  # when no answer came: when to look for it
 
 
 @dataclass
@@ -50,6 +53,7 @@ class Held:
     basis: str
     status: str
     ends_at: datetime | None = None
+    renew_at: datetime | None = None
     next_try: datetime | None = None
 
 
@@ -62,6 +66,7 @@ class Freezer:
     unclear: list[Attempt] = field(default_factory=list)  # no answer: it may have worked
     approvals: dict[str, str] = field(default_factory=dict)  # account -> AP- id
     refused: dict[str, set[str]] = field(default_factory=dict)  # account -> refused documents
+    other_channel: set[str] = field(default_factory=set)  # banks that refused the channel we chose
     tries: dict[str, int] = field(default_factory=dict)
     missing: dict[str, Waiting] = field(default_factory=dict)  # account -> what it waits for
     no_police_report: bool = False  # the caller told us that there won't be one
@@ -141,8 +146,8 @@ class Freezer:
             "basis": plan.route.basis,
             "evidence": plan.evidence,
         }
-        if plan.channel:
-            body["channel"] = plan.channel
+        if bool(plan.channel) != (bank in self.other_channel):
+            body["channel"] = "NIGHT"
         attempt = Attempt(
             "REQUEST", account_id, plan.amount, now, plan.route.basis, evidence=plan.evidence
         )
@@ -173,6 +178,7 @@ class Freezer:
         if problem is None:
             self.working[started["action_id"]] = attempt
         elif problem == "BANK_TIMEOUT" and attempt.kind == "REQUEST":
+            attempt.check_at = attempt.sent_at + ASK_THE_LIST_AFTER
             self.unclear.append(attempt)
         await self.desk.note(
             attempt.kind,
@@ -224,7 +230,7 @@ class Freezer:
         self, attempt: Attempt, result: dict[str, Any], now: datetime, bank: str
     ) -> None:
         route = await self._route(bank, attempt.basis)
-        lasts = route.lasts_minutes if route else None
+        lasts = timedelta(minutes=(route and route.lasts_minutes) or DEFAULT_MINUTES)
         temporary = result["kind"] == "TEMPORARY"
         held = Held(
             result["freeze_id"],
@@ -234,7 +240,8 @@ class Freezer:
             result["kind"],
             attempt.basis,
             "ACTIVE",
-            now + timedelta(minutes=lasts or 30) if temporary else None,
+            now + lasts if temporary else None,
+            now + lasts * RENEW_AFTER if temporary else None,
         )
         self.held[held.freeze_id] = held
         self.tries[attempt.account_id] = 0
@@ -262,6 +269,8 @@ class Freezer:
         # The bank's answer beats our reading of its documents: don't use this document again.
         if reason in ("BASIS_INVALID", "POLICE_REPORT_REQUIRED", "OVER_LIMIT", "EVIDENCE_MISSING"):
             self.refused.setdefault(attempt.account_id, set()).add(attempt.basis)
+        if reason == "WRONG_CHANNEL":
+            self.other_channel ^= {bank}
         if reason == "DUPLICATE_REQUEST":
             self.tries[attempt.account_id] = MAX_TRIES
 
@@ -312,7 +321,7 @@ class Freezer:
                 await self._confirm_or_renew(held, bags[held.account_id], now)
         for attempt in list(self.unclear):
             listing = any(a.kind == "LIST" for a in self.working.values())
-            if not listing and now - attempt.sent_at >= timedelta(minutes=1):
+            if not listing and now >= attempt.check_at:
                 await self._send(
                     {"type": "LIST_REQUESTS"},
                     Attempt("LIST", attempt.account_id, attempt.amount, now),
@@ -343,13 +352,13 @@ class Freezer:
             held.next_try = now + ASK_AGAIN_AFTER * 2
             why = "All the evidence that the bank's rule asks for is here."
             await self._send(body, attempt, f"Asked {held.bank} to confirm", why, held.bank)
-        elif held.ends_at and held.status == "ACTIVE" and held.ends_at - now <= RENEW_BEFORE:
+        elif held.renew_at and held.status == "ACTIVE" and now >= held.renew_at:
             route = await self._route(held.bank, held.basis)
             if route is None:
                 return
             held.next_try = now + ASK_AGAIN_AFTER * 2
             plan = Request(held.amount, route, bag.ids(list(route.evidence)), None)
-            why = f"The temporary freeze ends at {held.ends_at:%H:%M} and can't be confirmed yet."
+            why = "The temporary freeze can't be confirmed yet, so we renew it well before it ends."
             self.tries[held.account_id] = 0
             await self._request(held.account_id, held.bank, plan, now, why)
 
@@ -408,7 +417,7 @@ class Freezer:
                 bank=bank,
             )
             if request["status"] == "PENDING":
-                lost.sent_at = now
+                lost.check_at = now + ASK_THE_LIST_AFTER
                 self.unclear.append(lost)
             elif request["status"] == "ACCEPTED":
                 await self._adopt(lost, request, now, bank)

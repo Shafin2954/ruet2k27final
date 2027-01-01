@@ -32,6 +32,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             "name": "golden-hour",
             "system_database_url": settings.workflow_database_url,
             "application_version": "1",
+            "sys_db_pool_size": 5,
             "log_level": "WARNING",
         }
     )

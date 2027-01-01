@@ -10,7 +10,9 @@ _sessions: async_sessionmaker | None = None
 
 async def open_database(url: str) -> None:
     global _engine, _sessions
-    _engine = create_async_engine(url, pool_pre_ping=True)
+    # Supabase's free pooler takes 15 connections; the workflows need the other half.
+    limits = {} if url.startswith("sqlite") else {"pool_size": 7, "max_overflow": 0}
+    _engine = create_async_engine(url, pool_pre_ping=True, **limits)
     async with _engine.begin() as connection:
         await connection.run_sync(Base.metadata.create_all)
     _sessions = async_sessionmaker(_engine, expire_on_commit=False)

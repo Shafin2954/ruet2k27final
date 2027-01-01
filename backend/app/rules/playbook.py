@@ -21,7 +21,7 @@ Evidence = Literal["TRACE", "ACCOUNT_CHECK", "CALLER_STATEMENT", "POLICE_REPORT"
 CAREFUL = Model(MAIN.provider, MAIN.name, MAIN.input_price, MAIN.output_price, "high")
 FRAUD_WORDS = re.compile(r"freez|ফ্রিজ", re.IGNORECASE)
 _reading: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
-RULE_VERSION = "2"  # change it when the prompt or the schema changes, to read the rules again
+RULE_VERSION = "4"  # change it when the prompt or the schema changes, to read the rules again
 
 
 class FreezeRoute(BaseModel):
@@ -30,7 +30,9 @@ class FreezeRoute(BaseModel):
     basis: str = Field(description="Id of the document to cite, exactly as the documents say")
     kind: Literal["PERMANENT", "TEMPORARY"]
     evidence: list[Evidence] = Field(description="Needed for every request, whatever the amount")
-    max_per_request: int | None = Field(description="Most Taka in one request, if limited")
+    max_per_request: int | None = Field(
+        description="Most Taka in one request, when nothing allows more: no approval, no report"
+    )
     may_split: bool = Field(
         description="True if more money may be frozen with several requests on one account"
     )
@@ -81,7 +83,12 @@ How they combine:
   CALLER_STATEMENT: what the caller says. POLICE_REPORT: a GD copy. APPROVAL: from a duty manager.
 - Amount limits: "up to and including 25,000 needs only a trace, above it a police report" means
   evidence [TRACE] and police_report_above 25000.
+- "May freeze up to 100,000 on its own; more needs an approval" means approval_above 100000 and
+  max_per_request null, because more is possible. Use max_per_request only for a limit that no
+  approval or report can lift.
 - If the documents forbid splitting or allow one request for an account, may_split is false.
+  If they say nothing about it, may_split is true.
+- A night channel belongs to the route it changes: one entry, not one for day and one for night.
 - Never invent a rule. Use null when the documents say nothing."""
 
 
@@ -130,10 +137,20 @@ async def _read_or_reuse(bank: str, day: str, run_pk: int | None) -> Playbook:
 
 def _only_valid_routes(playbook: Playbook, documents: list[Document]) -> Playbook:
     valid = {document.id for document in documents}
-    routes = [route for route in playbook.routes if route.basis in valid]
+    routes = [_without_false_cap(route) for route in playbook.routes if route.basis in valid]
+    at_night = {(route.basis, route.kind) for route in routes if route.night_channel_from}
+    routes = [r for r in routes if r.night_channel_from or (r.basis, r.kind) not in at_night]
     cited = [item for item in sorted(valid) if item in playbook.release_source]
     release_source = cited[0] if cited else ""
     return playbook.model_copy(update={"routes": routes, "release_source": release_source})
+
+
+def _without_false_cap(route: FreezeRoute) -> FreezeRoute:
+    """A rule for larger amounts proves that larger amounts are possible."""
+    steps = [step for step in (route.approval_above, route.police_report_above) if step is not None]
+    if route.max_per_request is None or not steps or route.max_per_request > max(steps):
+        return route
+    return route.model_copy(update={"max_per_request": None})
 
 
 def _fingerprint(documents: list[Document]) -> str:
