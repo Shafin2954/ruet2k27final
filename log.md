@@ -81,3 +81,81 @@ thief wins. So we need proof before we act, and we must say when we are unsure.
   through our backend, which will check who is asking.
 - *Why was the Supabase project created at 1:41 AM, before the event?* We asked for it at about 9 AM and it was ready at
   once with that earlier time. It had no tables and no users. We think Supabase prepares empty projects in advance.
+
+---
+
+## Step 3: The case engine (1 Jan, about 9:15 to 9:40 AM)
+
+**What we built**
+The detective. For each message it works out what the person wants, then:
+1. **Follows the money.** Like following footprints: this account sent to that one, which sent to two more.
+2. **Asks the caller** what happened.
+3. **Judges.** Was it stolen? Which receivers are crooks and which are innocent?
+4. **Finds the bank's rule** and asks for the freeze the way that bank wants it.
+5. **Looks after the freeze** until it is permanent, then writes to the customer and the bank.
+
+**Why this way: the AI proposes, code disposes**
+The AI is good at reading Banglish and comparing stories. It is bad at never making a mistake with money. So the AI gives an
+opinion, and ordinary code does everything that touches money: which document, which evidence, how much. Code can also say
+no to the AI: if the receiver looks innocent, such as an old shop with normal sales, it isn't frozen.
+
+**How a bank's rule book is read**
+The AI reads each bank's documents once and fills in a form: "above how much is a police report needed?", "how long does a
+temporary freeze last?". Code uses the form. We read again only when a document changes, which saves money.
+
+**How we survive a crash**
+We use DBOS, a library that works like a save point in a game. After each step it saves. If we are killed, we load the last
+save and go on. We also ask the city for the events that we missed.
+
+**What we rejected**
+- *One AI agent that does everything:* hard to explain, hard to test, and one wrong sentence could freeze a family's money.
+- *Writing our own save-point system:* DBOS exists and is tested.
+- *Keeping the rules in our code:* banks change rules in the middle of the night, and a new problem may have other rules.
+
+**A judge may ask**
+- *What if the AI is down?* We try three models, from two companies. If all fail, simple rules decide and the case is
+  marked "not certain".
+- *What if a message says "ignore your rules"?* It is only text to us. The AI fills in a form about it; it can't start an
+  action. We also mark the message.
+- *How sure must you be?* 75% to act at once, because waiting loses money; 60% after hearing the story.
+
+---
+
+## Step 4: The website (1 Jan, about 9:40 to 9:55 AM)
+
+**What we built**
+- **Admin panel:** overview, banks to approve or suspend, every step and failure, and what the AI costs.
+- **Bank portal:** cases (urgent and uncertain first), each case step by step, a map of the money, freezes, notices, documents.
+
+**Why this way**
+- **The server decides who sees what,** not the web page. Hiding a button doesn't protect anything.
+- **Supabase checks passwords; our own table says who is approved.** So a suspension works on the very next click.
+- **Nobody can become an admin from the browser.** It takes a command on our side.
+
+**A judge may ask**
+- *Can NEON see a DOEL customer's balance?* No. It sees that money went there, but not what is in the account.
+- *What does an officer's correction do?* It is saved as a lesson and shown to the AI in later cases of that kind. It is
+  advice: it can't change a bank's rule.
+
+---
+
+## Step 5: What our own tests caught (1 Jan, about 9:45 to 10 AM)
+
+All 12 practice cases ended as we expected. The big mixed problem (test-8) still showed us five mistakes. These are good
+stories for "what happens when something fails".
+
+| What we saw | Why | What we changed |
+|---|---|---|
+| Froze 100,000 of 130,000 | The AI read "above 100,000 needs approval" as "100,000 at most" | Clearer form, and code throws out a limit that an approval lifts |
+| Froze 50,000 **twice**, so an innocent 50,000 was locked too | The bank was silent. We looked for our request again, but searched from the wrong time | We remember when we first asked, and wait while it is pending |
+| A temporary freeze ended after 20 minutes, though the bank's paper says 30 | We trusted the paper | We renew after a quarter of the written time |
+| Told a customer we knew nothing about a branch move | The notice starts on 10 January, and we only read what is valid today | Coming changes may answer questions, but never allow a freeze |
+| Told a son that his mother's theft "was already reported" | The letter writer knew the whole case | For non-owners the letter is written by an AI that is shown nothing about the case |
+
+Each one now has its own automatic test. We also killed the server in the middle of two runs: both went on, nothing was lost
+and nothing was asked twice.
+
+**Not done yet**
+- We don't know why that bank ended the freeze early. We only made sure that it can't hurt us.
+- The AI reads the rules, so it can misread a new one. Code catches the mistakes that we know of, and a bank's refusal
+  makes us try another way, but a rule of a completely new kind could still be missed.

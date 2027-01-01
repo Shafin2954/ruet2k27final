@@ -25,7 +25,7 @@ Build 8:30 AM to 1:00 PM and 2:30 to 4:00 PM, 1 Jan 2027. **4:00 PM: no more cha
 | Old Harbour Bank | OHB | OH- |
 | Skyline Bank | SKY | SK- |
 
-(The API confirms the five ids. `OH-` and `SK-` are read from a faint scan: confirm them with a real account.)
+(Checked against real accounts in the Test Runner.)
 
 - Connected banks share full records; others share basic facts but still accept freezes.
 - Every freeze names the document that allows it, with the evidence that document asks for.
