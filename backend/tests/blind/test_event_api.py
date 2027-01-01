@@ -3,6 +3,7 @@
 import os
 import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 
 import httpx
 import pytest
@@ -88,3 +89,22 @@ def test_answers_well_within_five_seconds():
 
 def test_get_on_the_event_address_is_not_a_server_error():
     assert httpx.get(f"{URL}/events", timeout=10).status_code < 500
+
+
+def test_unknown_kind_or_extra_field_is_not_a_server_error():
+    assert post(check_event() | {"kind": "SOMETHING_NEW"}).status_code < 500
+    assert post(check_event() | {"extra": {"deep": [1, 2]}}).status_code == 200
+
+
+def test_event_of_an_unknown_run_does_not_break_the_service():
+    """An event can come from a run that the city no longer has, for example after it restarted."""
+    run = f"blind-{uuid.uuid4().hex[:8]}"
+    assert post(check_event(run, 7) | {"kind": "RUN_ENDED"}).status_code < 500
+    assert post(check_event()).status_code == 200
+
+
+def test_many_events_at_once_are_all_answered_in_time():
+    with ThreadPoolExecutor(20) as pool:
+        answers = list(pool.map(lambda _: post(check_event()), range(60)))
+    assert {answer.status_code for answer in answers} == {200}
+    assert max(answer.elapsed.total_seconds() for answer in answers) < 5

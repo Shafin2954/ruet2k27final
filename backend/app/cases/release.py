@@ -49,7 +49,7 @@ async def _work_on_release(desk: Desk, message_id: str) -> None:
         "customer_text": [message["text"]],
         "write_in": message["reading"]["language"],
         "every_writer_owns_the_account": not wanted,
-        "accounts_asked_about": accounts,
+        "accounts_of_the_customer": accounts,
         "files_they_sent": [file.kind for file in interview.files],
     }
     if not frozen:

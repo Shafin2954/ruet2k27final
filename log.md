@@ -361,6 +361,9 @@ Our first version told the AI: "if a freeze was lifted, say that the money can b
 a theft victim too, whose money was frozen in the thief's account. Every decision was right, and the letter was still
 wrong. Now our code works out where the money is and how much of it, and the AI only puts that into friendly words.
 
+The next test found one letter with another person's account number, although the instructions forbid it. So our code now
+removes every account number from a letter that isn't the reader's own. An instruction to an AI is a wish. Code is a lock.
+
 **A judge may ask**
 - *Who checks what the AI writes?* The facts come from code: where the money is, and how much is frozen or gone. Someone who
   doesn't own the account only hears that we got the report. The wording itself is not checked by code, so a clumsy

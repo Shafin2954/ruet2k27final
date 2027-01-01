@@ -1,5 +1,8 @@
-"""Phone numbers never reach our records or logs. The same number always gets the same label,
-so two accounts that share a phone can still be recognised."""
+"""Phone numbers never reach our records or logs, and customers never read other people's accounts.
+
+The same phone number always gets the same label, so two accounts that share a phone can still be
+recognised.
+"""
 
 import hashlib
 import hmac
@@ -10,6 +13,12 @@ from typing import Any
 from app.config import get_settings
 
 PHONE = re.compile(r"(?<![\w-])(?:\+?88)?01[\dXx]{3}[- ]?\d{3}[- ]?\d{3}(?!\d)")
+ACCOUNT = re.compile(r"(?<![\w-])(?:BC|DW|NB|OH|SK)-\d{4}(?!\d)")
+
+
+def hide_other_accounts(text: str, own: list[str], instead: str) -> str:
+    """A customer may read their own account numbers, and nobody else's."""
+    return ACCOUNT.sub(lambda found: found.group() if found.group() in own else instead, text)
 
 
 def hide_phones(value: Any) -> Any:

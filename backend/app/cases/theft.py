@@ -385,7 +385,7 @@ def _closing_facts(work: TheftCase) -> dict[str, Any]:
         "unsure_about": verdict.unsure_about if verdict else None,
         "stolen_total": work.trail.stolen if work.stolen else 0,
         "frozen_for_good": work.freezer.total_for_good,
-        "taken_out_as_cash": work.trail.cashed_out if work.stolen else 0,
+        "stolen_money_taken_out_as_cash": work.trail.cashed_out if work.stolen else 0,
         "where_the_money_is": where_stolen_money_is(
             work.trail.stolen if work.stolen else 0,
             work.freezer.total_for_good,

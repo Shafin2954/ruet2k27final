@@ -10,6 +10,7 @@ from app.cases import thinking
 from app.cases.closing import close_case
 from app.cases.release import where_released_money_is
 from app.cases.theft import TheftCase, where_stolen_money_is
+from app.privacy import hide_other_accounts
 
 
 class FakeDesk:
@@ -76,3 +77,9 @@ def test_only_a_lifted_freeze_makes_money_usable():
     assert "right away" in where_released_money_is(1, 1)
     assert "right away" not in where_released_money_is(1, 2)
     assert "still frozen" in where_released_money_is(0, 1)
+
+
+def test_a_letter_names_only_the_readers_own_accounts():
+    text = "NB-4185 got TX-1719522 from BC-2950, and BC-2950থেকে"
+    said = hide_other_accounts(text, ["NB-4185"], "another account")
+    assert said == "NB-4185 got TX-1719522 from another account, and another accountথেকে"

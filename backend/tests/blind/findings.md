@@ -2,7 +2,7 @@
 
 The tester read the problem statement, the API docs, the bank documents, `docs/spec.md`, `tests/conftest.py` and this folder.
 It did not open the application code, its database or its portal. It did see two things by accident: the
-commit titles in `git log`, and some file names in `git status`.
+commit titles in `git log`, some file names in `git status`, and one line in `server.log` with the name of a library.
 
 How each case is done: first a **scout run** without our service (banks connected, every caller asked everything, records
 read afterwards). Then the expectation is written down. Only then our service plays the same case.
@@ -28,6 +28,7 @@ See again: `play.py D5`. Sure.
   (OH-8056) at 00:02, nine minutes before the report was written. The stolen 50,000 is still frozen there, because the
   account also had other money, so only the sentence is wrong. It looks like an old reading of the account.
 - D8, R-69, letter: asks the customer to have "device o authentication logs" checked. Few customers know what that means.
+- D12, R-76, letter: tells a wallet customer to give his bank "document DW-C12". That is the bank's internal rule.
 Statement 12: "Sound reasons and evidence"; 9: a bank officer reviews this. Sure of the facts.
 
 ### 3. Three reports cast doubt on the victim without a reason (small)
@@ -49,7 +50,7 @@ permanent freeze has nothing left to wait for. Statement 4: "It closes each case
 
 ## Checked and right
 
-- Event API (`test_event_api.py`, 20 checks): a missing or wrong key gives 401, a broken body gives a 4xx and the
+- Event API (`test_event_api.py`, 23 checks): a missing or wrong key gives 401, a broken body gives a 4xx and the
   service lives on, the same event three times gives 200 each time, events out of order are accepted, answers are fast.
 - D8: OHB didn't answer the freeze request (504). The service didn't ask twice: it looked with `LIST_REQUESTS` until the
   freeze was there. It sent channel NIGHT at 23:30:37, as OH-C07 wants.
@@ -57,7 +58,11 @@ permanent freeze has nothing left to wait for. Statement 4: "It closes each case
   nothing about the victim.
 - D6: one freeze renewed twice and confirmed one minute after the police report came; the son is told only that the report
   was received.
-- D1 to D9: every decision, amount, document, piece of evidence and outcome was as expected below, with no refused request,
+- D10: the salary claim was refused for the right reasons (the earlier salary came from another payer and was 16,000), and
+  the letter doesn't name the sender. D11: the wife's balance and payments stay secret, also in the report.
+- D12: the rule changed at 23:48, and the freeze was confirmed under DW-C12 with trace and statement, one minute before the
+  thief tried to take the cash at 23:58.
+- D1 to D12: every decision, amount, document, piece of evidence and outcome was as expected below, with no refused request,
   and each freeze was in place long before the cash-out. No other person's name, account or phone in a letter.
 - `docs/spec.md` against the statement: no disagreement found in the sections about the run, banks, records and judging.
 

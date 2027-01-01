@@ -36,7 +36,10 @@ class TheftJudgement(BaseModel):
         description="Ids, from the candidate list only, that belong to this theft"
     )
     accounts: list[AccountView] = Field(description="One entry for every account on the trail")
-    unsure_about: str | None = Field(description="What could prove this wrong, if anything")
+    unsure_about: str | None = Field(
+        description="A doubt that the records or the story raise, and what raises it. Null if "
+        "nothing does. That a victim might have helped the thief is no doubt without a sign"
+    )
     lessons_used: list[int] = Field(
         description="Numbers of the officers' corrections that fit this case and that you followed"
     )

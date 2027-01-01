@@ -178,7 +178,11 @@ async def _work_on_details(desk: Desk, message_id: str) -> None:
         interview = Interview(desk, [message_id])
         passed, reason = await passes_full_check(desk, interview, records, wanted[0])
     if passed:
-        facts |= {"every_writer_owns_the_account": True, "account": records.profile(wanted[0])}
+        facts |= {
+            "every_writer_owns_the_account": True,
+            "accounts_of_the_customer": wanted,
+            "account": records.profile(wanted[0]),
+        }
         reason = "The writer passed the full check, so we may answer."
     await desk.note("JUDGE", "May share" if passed else "Nothing is shared", reason=reason)
     await close_case(desk, "REJECTED", facts | {"reason": reason}, wanted)
