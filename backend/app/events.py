@@ -3,12 +3,24 @@
 import secrets
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi import APIRouter, Depends, Header, HTTPException
+from pydantic import BaseModel, ConfigDict
 
 from app.config import Settings, get_settings
-from app.models import InboxEvent
+from app.engine import handle_event
 
 router = APIRouter()
+
+
+class Event(BaseModel):
+    """What every event has. The rest depends on its kind."""
+
+    model_config = ConfigDict(extra="allow")
+
+    run_id: str
+    n: int
+    kind: str
+    at: str
 
 
 def require_city_key(
@@ -23,7 +35,8 @@ def require_city_key(
 
 
 @router.post("/events", dependencies=[Depends(require_city_key)])
-async def receive_event(payload: dict[str, Any], request: Request) -> dict[str, str]:
-    async with request.app.state.sessions.begin() as session:
-        session.add(InboxEvent(payload=payload))
+async def receive_event(event: Event) -> dict[str, str]:
+    if event.kind != "CONNECTION_CHECK":  # only a test of our address, outside any run
+        payload: dict[str, Any] = event.model_dump()
+        await handle_event(payload)
     return {"status": "accepted"}

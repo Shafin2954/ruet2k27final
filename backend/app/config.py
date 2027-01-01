@@ -27,6 +27,14 @@ class Settings(BaseSettings):
                 return "postgresql+asyncpg://" + self.database_url.removeprefix(prefix)
         return self.database_url
 
+    @property
+    def workflow_database_url(self) -> str:
+        """Where DBOS keeps its workflows: the same database, through its own driver."""
+        url = self.async_database_url
+        if url.startswith("sqlite"):
+            return url.replace("sqlite+aiosqlite", "sqlite").removesuffix(".db") + "-workflows.db"
+        return url.replace("postgresql+asyncpg", "postgresql")
+
 
 @lru_cache
 def get_settings() -> Settings:

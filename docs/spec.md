@@ -78,8 +78,25 @@ number. Must survive the run's end and a restart.
 ## Marks (§12)
 Fraud decisions 30 · backend and reliability 20 · design 15 · product and UX 15 · live run 10 · LLM cost and clean code 10.
 Optional, +2 each: linked cases, money map, officer corrections, private logs (no victim phone number in logs).
-Top 10 present for 4 minutes, then 4 minutes of questions.
+Ties: fraud decisions, then the live run, then the backend, then the judges together.
+
+## Presentation (§12, top 10 teams)
+4 minutes to present, then 4 minutes of questions. About 5 minutes before our turn an organizer starts a new problem
+against the deployed backend, so messages keep coming while we talk. Present from the deployed links. Diagrams must be in
+the repository by 4:00 PM; slides and videos are not encouraged.
+
+| Presentation | Marks | What judges look for |
+|---|---|---|
+| Engineering decisions | 30 | Why this way, what we rejected, what we would improve |
+| The live system | 25 | It handles the new problem while we present |
+| Fault tolerance | 20 | What happens when something fails, or a decision turns out wrong |
+| Answers | 15 | Direct, honest answers that we can show in the system or the code |
+| Clear story and value | 10 | Easy to follow, on time, something a bank would want |
+
+**Final score = 60% first-round marks (with optional tasks) + 40% presentation marks.** It decides the top 3.
+Ties: engineering decisions, then the first round, then the judges together.
 
 ## Submission (§13, Google Form)
-Event API URL (full, no redirect) · front-end URL with one admin and two approved bank logins (BCB, NEON) · GitHub link
+Team name and team reference · event API URL (full, no redirect) · front-end URL with one admin and two approved bank logins (BCB, NEON),
+with passwords made only for this event · GitHub link
 matching the deployment · how to stop and restart the backend · optional tasks and how to check them.

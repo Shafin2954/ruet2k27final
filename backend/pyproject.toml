@@ -5,9 +5,13 @@ requires-python = ">=3.12"
 dependencies = [
     "aiosqlite>=0.22.1",
     "asyncpg>=0.32.0",
+    "dbos>=3.9.0",
     "fastapi>=0.170.9",
     "httpx>=0.29.0",
+    "openai>=3.77.0",
+    "pillow>=13.0.0",
     "pydantic-settings>=2.16.4",
+    "pypdfium2>=5.16.1",
     "sqlalchemy[asyncio]>=2.1.10",
     "uvicorn>=0.58.0",
 ]
@@ -15,10 +19,13 @@ dependencies = [
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
     "ruff>=0.17.8",
 ]
 
 [tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 pythonpath = ["."]
 testpaths = ["tests"]
 
