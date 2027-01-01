@@ -1,0 +1,28 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# private planning notes (contain the team reference)
+/playbook.md
+/checklist.md
+/standing-out.md
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# node
+node_modules/
+dist/
+*.tsbuildinfo
+
+# local data and logs
+*.db
+*.db-*
+*.log
+.claude/settings.local.json
+.DS_Store
