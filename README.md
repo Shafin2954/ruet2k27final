@@ -61,6 +61,8 @@ only, because each run is worked on by one process. An uptime monitor calls `/he
 ## AI tools used
 **To build it**
 - Claude Code (Claude Opus 5.6): coding assistant for the code, tests and documents.
+- A second Claude Code session, in a teammate's account: writes the blind tests in `backend/tests/blind/` without reading
+  our code.
 
 **Inside the product**, each one only if the one before it fails or is too slow:
 1. OpenAI `gpt-5.6-luna`: reads messages and attached files, reads the banks' rules, judges thefts and releases, and writes
