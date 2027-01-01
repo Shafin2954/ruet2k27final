@@ -248,3 +248,24 @@ showed that it does break, or even returns wrong text, when it opens several fil
 **A judge may ask**
 - *What was your worst bug?* This one: it was silent, and it only showed on a slow computer. We found it because we
   tested with the limits of the real server instead of trusting the laptop.
+
+**The result, after the fixes**
+Same slow computer, empty database, both problems: 15 of 15 cases agree with the city's records. The 12,000 that was lost
+before is now frozen. It took 3.6 seconds (at most 8.4) from a message to our first step, 246 of 512 MB, and 6 cents of AI.
+
+---
+
+## Step 9: The night desk that opens at 23:30
+
+**What we found**
+Old Harbour Bank has a night desk from 23:30. We asked at 23:29:59, and the letter arrived at 23:30:08: wrong desk. Then we
+"tried the other desk", but our own rule had already moved to the night desk, so we switched back to the closed one.
+Two refusals, 14 minutes lost. The money was still there, but with a faster thief it would have been gone.
+
+**What we changed**
+- We remember which desk refused us, and never ask that one again, whatever the clock says.
+- If a desk opens or closes within half a minute, we wait for it.
+- We look at the clock again after the AI has judged, because that can take a minute of city time.
+
+**A judge may ask**
+- *Why wait, when every minute counts?* A wrong desk costs about seven minutes. Waiting costs at most half a minute.

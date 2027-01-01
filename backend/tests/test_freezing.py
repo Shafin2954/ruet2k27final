@@ -124,6 +124,26 @@ async def test_a_refused_channel_is_changed(bag):
     assert [body.get("channel") for body in desk.sent] == [None, "NIGHT"]
 
 
+async def test_a_day_request_refused_at_night_goes_to_the_night_desk(bag):
+    desk = FakeDesk()
+    work = freezer(desk, route(night_channel_from="23:30", night_channel_until="06:00"))
+    await work.secure(ACCOUNT, "XX", 50_000, bag, NOW.replace(minute=29), "")
+    refused = {"status": "REJECTED", "reason": "WRONG_CHANNEL"}
+    later = NOW.replace(minute=36)
+    await work.take(answer(1, refused, later), {ACCOUNT: "XX"})
+    await work.secure(ACCOUNT, "XX", 50_000, bag, later, "")
+    assert [body.get("channel") for body in desk.sent] == [None, "NIGHT"]
+
+
+async def test_we_wait_for_a_desk_that_opens_any_moment(bag):
+    desk = FakeDesk()
+    work = freezer(desk, route(night_channel_from="23:30", night_channel_until="06:00"))
+    await work.secure(ACCOUNT, "XX", 50_000, bag, NOW.replace(minute=29, second=45), "")
+    assert desk.sent == []
+    await work.secure(ACCOUNT, "XX", 50_000, bag, NOW.replace(minute=30), "")
+    assert [body["channel"] for body in desk.sent] == ["NIGHT"]
+
+
 def test_day_and_night_are_one_route():
     day, night = route(), route(night_channel_from="23:30", night_channel_until="06:00")
     playbook = freezer(FakeDesk(), day, night)._playbooks["XX"]

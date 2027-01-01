@@ -13,6 +13,7 @@ from app.cases.planner import (
     EvidenceBag,
     Request,
     Waiting,
+    channel_for,
     needed_to_confirm,
     plan_request,
 )
@@ -25,6 +26,7 @@ DEFAULT_MINUTES = 30
 ASK_AGAIN_AFTER = timedelta(minutes=3)
 ASK_THE_LIST_AFTER = timedelta(minutes=1)
 MAX_TRIES = 4
+DESK_CHANGE = timedelta(seconds=30)  # a request can arrive this much later than we sent it
 
 
 @dataclass
@@ -38,6 +40,7 @@ class Attempt:
     basis: str = ""
     freeze_id: str = ""
     evidence: list[str] = field(default_factory=list)
+    channel: str | None = None
     check_at: datetime | None = None  # when no answer came: when to look for it
 
 
@@ -65,7 +68,7 @@ class Freezer:
     unclear: list[Attempt] = field(default_factory=list)  # no answer: it may have worked
     approvals: dict[str, str] = field(default_factory=dict)  # account -> AP- id
     refused: dict[str, set[str]] = field(default_factory=dict)  # account -> refused documents
-    other_channel: set[str] = field(default_factory=set)  # banks that refused the channel we chose
+    wrong_channel: dict[str, str | None] = field(default_factory=dict)  # bank -> refused channel
     tries: dict[str, int] = field(default_factory=dict)
     missing: dict[str, Waiting] = field(default_factory=dict)  # account -> what it waits for
     no_police_report: bool = False  # the caller told us that there won't be one
@@ -129,6 +132,8 @@ class Freezer:
             if "APPROVAL" in plan.missing:
                 await self._escalate(account_id, bank, left, bag, now)
             return
+        if channel_for(plan.route, now + DESK_CHANGE) != plan.channel:
+            return  # the night desk opens or closes any moment: ask right after that
         await self._request(account_id, bank, plan, now, why)
 
     def _asked_before(self, account_id: str) -> bool:
@@ -150,10 +155,19 @@ class Freezer:
             "basis": plan.route.basis,
             "evidence": plan.evidence,
         }
-        if bool(plan.channel) != (bank in self.other_channel):
-            body["channel"] = "NIGHT"
+        channel = plan.channel
+        if bank in self.wrong_channel and channel == self.wrong_channel[bank]:
+            channel = None if channel else "NIGHT"
+        if channel:
+            body["channel"] = channel
         attempt = Attempt(
-            "REQUEST", account_id, plan.amount, now, plan.route.basis, evidence=plan.evidence
+            "REQUEST",
+            account_id,
+            plan.amount,
+            now,
+            plan.route.basis,
+            evidence=plan.evidence,
+            channel=channel,
         )
         kind = plan.route.kind.lower()
         await self._send(body, attempt, f"Asked {bank} for a {kind} freeze", why, bank)
@@ -275,7 +289,7 @@ class Freezer:
             await thinking.look_for_missed_documents()
             self._playbooks.pop(bank, None)
         if reason == "WRONG_CHANNEL":
-            self.other_channel ^= {bank}
+            self.wrong_channel[bank] = attempt.channel
         if reason == "DUPLICATE_REQUEST":
             self.tries[attempt.account_id] = MAX_TRIES
 

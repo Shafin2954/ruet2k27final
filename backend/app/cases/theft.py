@@ -320,6 +320,7 @@ async def _work_on_theft(desk: Desk, message_id: str) -> None:
             await work.look(now)
         await work.ask_what_is_missing()
         await work.judge(now)
+        now, ends, over = await desk.clock()  # judging can take a minute of city time
         await work.act(now)
         await work.update_file()
         if work.finished(now, ends):
