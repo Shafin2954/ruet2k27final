@@ -18,6 +18,17 @@ proof. The crash run on test-8 started at 13:53:42 and does run them.
 
 **Still open**
 
+### 3. (came back on 7c0fe5e) Reports cast doubt on the victim without a reason (small)
+D4: "The role of BC-3318 remains unclear". D8: the records "do not establish whether BC-7702 was compromised or deliberately
+used by its owner". D9 (R-71): "do not establish whether DW-5108's holder knowingly participated", about a mother who gave
+her PIN to a false office worker. Nothing in the records points at these people. Statement 9 asks for "what the system was
+unsure about", but this is no doubt that the case raised. Expected: real doubts only. Sure that the sentences are there.
+Not seen on 1b06e8c, 35e85d0 and in R-18, but back in test-8, R-28 (7c0fe5e), K-3: "We were unsure whether the reported remittance
+from the son independently occurred, since the displayed January incoming activity was only 150 Tk". The city shows 26,000
+with the memo "remittance" in every month from July to December, so the records support the victim. The theft happened on
+1 January, so January can't show much. It looks as if a report that is asked for a doubt invents one.
+In R-29, on the same commit, the sentence is not there, so it changes from run to run. Sure.
+
 ### 2. Reports and letters contain sentences that are not true, or that talk about our own system (small)
 - D1, R-59, report: "unusually large compared with the **sender's** normal 5,000 taka monthly income". 5,000 a month is
   the *receiving* account's July and August; the sender received 6,300 to 7,600 a month.
@@ -48,11 +59,13 @@ checked that fear. All three end with "Nothing remains unsure". Statement 9: "wh
 remains unsure" (the D3 report on 78b5161 said this doubt honestly). Also in test-4, R-15, K-4 (the car seller again) and test-3, R-13, K-2 (the husband again). Expected, for K-7: "The sale papers could still prove him right". Sure.
 In R-18 (uncommitted code) the sentence is gone, and the refusals say which paper could help. But most reports now say
 nothing about doubt at all: only K-6 says what is unsure. K-5, K-8 and K-10 hold real doubt and don't name it.
+In R-28 (7c0fe5e) K-10 names its doubt well; K-5, K-6 and K-8 still name none. K-4, the son's double report, says "an existing
+case" and no longer gives its number (K-2), which the bank needs; the same in R-29.
 
 ### 10. The student is told that they sent the money, but they only gave away a code (small)
 D1, R-22 (uncommitted code of about 14:07). The caller said: "code ta bolar por e taka kete nilo" (after I told the code, the
 money was taken). The letter says "২০,০০০ টাকা পাঠিয়েছিলেন" (you sent 20,000), and the report "deceived ... into authorizing a
-20,000 Tk transfer". Giving a code away and sending money are different thefts, and the letter sounds as if they did it
+20,000 Tk transfer". Not played again on 7c0fe5e. Giving a code away and sending money are different thefts, and the letter sounds as if they did it
 themselves. The test-7 letter on 35e85d0 said it right: the money left after they gave the code. Expected: that wording. Sure.
 
 ### 5. A finished theft case stays open until about 4 city minutes before the end (question)
@@ -86,12 +99,6 @@ test-8, R-1. K-9: "a 30,000 Tk outgoing transfer ... under document DW-C12": a d
 K-10: "no freeze document was provided", but the freeze in question stood under DW-C11. test-3, R-13, K-1: "lifted under
 document FZ-7008": that is the number of the freeze, not a document. Sure.
 
-### 3. (gone in test-8 on 1b06e8c) Three reports cast doubt on the victim without a reason (small)
-D4: "The role of BC-3318 remains unclear". D8: the records "do not establish whether BC-7702 was compromised or deliberately
-used by its owner". D9 (R-71): "do not establish whether DW-5108's holder knowingly participated", about a mother who gave
-her PIN to a false office worker. Nothing in the records points at these people. Statement 9 asks for "what the system was
-unsure about", but this is no doubt that the case raised. Expected: real doubts only. Sure that the sentences are there.
-
 ### 4. (gone in test-8 on 1b06e8c) Letters send customers to "your bank", though they wrote to their bank (small)
 D1, D2, D3, D4, D5: "apnar bank-e jogajog kore ghotonati janan" (contact your bank and tell them what happened). The customer
 is logged in at the bank and has just told it. Statement 2: "Customers write to it through their own bank". Expected: say
@@ -122,6 +129,14 @@ what happens next, or what to do for safety (change the PIN, file a GD). Sure.
 - Replays on the uncommitted code of about 14:07, 3 s/min: D5 (R-21), D1 (R-22), D4 (R-24), D8 (R-25), D9 (R-27). All
   decisions as expected, 65 of 65 general rules. Findings 1, 3 and 4 are fixed: the D5 letter says "you can use it now", and
   no report doubts a victim. D4 and D8 name honestly what the records can't show.
+- test-8 at the judges' speed on commit 7c0fe5e (R-28; my copy started at 14:26:04, no app file changed after that, and the
+  folder was equal to the commit at 14:39): every decision as expected, 7 freezes permanent, the three DOEL freezes
+  confirmed in the minute of the rule change, 13 of 13 general rules. K-5 tells the salary history correctly now. Event API
+  23 of 23 on the same copy. No phone number and no key in `server.log`.
+- **Crashes on the committed version** (`test_restart.py`, test-8 at the judges' speed, commit 7c0fe5e, R-29, 14:39 to 14:52, no
+  app file changed in that time): killed four times, 20 seconds down each time, with up to ten cases opened. The city failed
+  to deliver 16 times. 5 of 5: all messages handled, 10 cases closed, 7 freezes permanent, nothing done twice. Two freezes
+  were confirmed at 23:48 and the third at 23:54, after a `429` and the crash.
 - Crashes in a full run (`test_restart.py`, test-8 at the judges' speed, run R-18): killed four times, 20 seconds down each
   time, when the 3rd, 7th and 10th case was opened and at the first `CONFIRM_FREEZE`. The city failed to deliver 20 times.
   All 13 messages were handled, 10 cases closed, 7 freezes permanent, nothing done twice. The service was down when OHB's
@@ -150,7 +165,7 @@ what happens next, or what to do for safety (change the PIN, file a GD). Sure.
 
 - test-1 and test-2 at the judges' speed: left out, their four cases were all played in test-7.
 - A stop that is longer than a temporary freeze lasts (30 city minutes).
-- A crash run on the final code: R-18 played while files were being changed.
+- Any code newer than 7c0fe5e.
 - D2, D3, D6, D7, D10, D11 and D12 alone on newer code than 78b5161 (D6: 1b06e8c). Their stories were played again inside
   test-3 to test-8.
 - The portal, and the deployed site.

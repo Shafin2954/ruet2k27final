@@ -475,3 +475,20 @@ instructions with luna on these same cases, so luna has an advantage. We didn't 
   measured, and it isn't measured on real fraud.
 - *Why not just tell the AI to be more careful?* We tried. A new sentence fixed one case, and then the liar won 8 times out
   of 10. We only saw it because we repeated each case ten times. So the limits are in code, where they don't change by luck.
+
+## Step 16: What if hundreds of people report at once?
+
+**What we tried:** we sent 100 and then 300 fake reports in the same second to a copy on the laptop, without AI. Every report
+was saved. Accepting them all took 2 to 7 seconds for 100, and 26 seconds for 300. The numbers are rough: the fake run was
+incomplete, and Render may be slower.
+
+**What it means:** think of a shop with one door and one till. Nobody is sent away, but the queue gets long. The till is the
+city's limit of 10 requests a second. The city sends a message again when we need more than 5 seconds, and we save it once.
+
+**What doesn't work yet**
+- No priority: a small case can wait in line before a big one.
+- Victims of the same thief each get their own case, and the work isn't shared.
+- Only one copy of our server can run. A second one would take over the first one's work.
+
+**A judge may ask: "How would you scale it?"** The most urgent cases first, one trace for each thief instead of each victim, the
+door apart from the workers with many workers behind it, and a higher request limit from the banks.
