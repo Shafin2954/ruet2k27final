@@ -333,3 +333,29 @@ and the library already knows who holds which work.
 
 **What we rejected**
 Claims that we can't show, such as "bank-grade security". A judge who checks one false claim stops believing the others.
+
+---
+
+## Step 13: Letters that a worried person can use
+
+**What we built**
+- Customers who write in Bangla or Banglish get their answer in proper Bangla script. English stays English.
+- The bank's report stays in English, because officers of different banks read it.
+- The letters follow clearer rules: a lifted freeze means "you can use the money now", and frozen money can't be used by
+  anyone. We don't tell people to contact their bank, since they are already writing to it. We never name the other
+  person's account.
+- A theft case closes 12 city minutes before the end if every stolen taka is frozen for good. Before, every case waited
+  until the last 5 minutes.
+
+**Why**
+Our blind tester read the letters as a customer would and found sentences that were unclear or untrue. The tester also
+saw that one crash near the end could leave finished cases without a closing.
+
+**What we rejected**
+- Answering Banglish in Banglish: the customer would recognise it, but it has no fixed spelling and is harder to read.
+- Closing as soon as the money is frozen. Closing is final, and a bank can change its rule later in the night. Then an old
+  freeze may need to be confirmed again, and a closed case can't do that.
+
+**A judge may ask**
+- *Who checks what the AI writes?* The AI gets only the facts of its own case, and someone who doesn't own the account only
+  hears that we got the report. The wording itself is not checked by code, so a clumsy sentence is still possible.

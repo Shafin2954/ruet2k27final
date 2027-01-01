@@ -1,10 +1,14 @@
-"""Someone who doesn't own the account learns nothing about the case."""
+"""Who hears what at the end of a case, and when that end comes."""
+
+from datetime import datetime, timedelta
+from types import SimpleNamespace
 
 import pytest
 
 from app.ai.writing import Closing
 from app.cases import thinking
 from app.cases.closing import close_case
+from app.cases.theft import TheftCase
 
 
 class FakeDesk:
@@ -30,3 +34,29 @@ async def test_only_owners_hear_the_result(monkeypatch, owns):
     facts = {"every_writer_owns_the_account": owns, "write_in": "English"}
     await close_case(desk, "RECOVERED", facts, [])
     assert desk.to_caller == ("We froze 50,000 Tk" if owns else "We got your report")
+
+
+@pytest.mark.parametrize(
+    ("frozen", "busy", "minutes_left", "closes"),
+    [
+        (50_000, False, 11, True),  # all is safe: close while there is time
+        (50_000, False, 13, False),  # a bank may still change its rule
+        (50_000, True, 11, False),  # an answer is on its way
+        (30_000, False, 11, False),  # the rest may still be saved
+        (30_000, False, 4, True),
+    ],
+)
+def test_a_safe_case_closes_earlier(frozen, busy, minutes_left, closes):
+    freezer = SimpleNamespace(busy=busy, held={"FZ-1": None}, total_for_good=frozen)
+    verdict = SimpleNamespace(matter="STOLEN", stolen_transfers=["TX-1"], confidence=95)
+    work = TheftCase(
+        desk=None,
+        interview=SimpleNamespace(waiting_for=lambda _: False),
+        records=None,
+        freezer=freezer,
+        messages=[],
+        trail=SimpleNamespace(stolen=50_000),
+        verdict=verdict,
+    )
+    ends = datetime(2027, 1, 2, 0, 15)
+    assert work.finished(ends - timedelta(minutes=minutes_left), ends) is closes

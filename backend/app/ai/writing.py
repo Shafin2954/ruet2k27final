@@ -27,21 +27,31 @@ class Reply(BaseModel):
     used: list[str] = Field(description="Ids of the documents or notices the answer rests on")
 
 
-TO_CUSTOMER = """Write in the language and script given under `write_in`. Banglish means Bangla
-words spelled in Latin letters, as in "apnar taka atkano hoyeche": then use no Bangla letters.
+TO_CUSTOMER = """`write_in` says how the customer writes. English: answer in English, with amounts
+like 35,000 Tk. Bangla or Banglish (Bangla in Latin letters): answer in proper, everyday Bangla in
+Bangla script, with the polite "আপনি" and amounts like ৩৫,০০০ টাকা. Write every word in Bangla
+letters, also the first one and the names of days and banks (রবিবার, not Robibar). Only PIN, OTP,
+SMS, ATM and ids may stay in Latin letters.
 Be warm, short and plain: two to five sentences, no headings.
-Say only what the facts say. Never promise that money will be returned: a freeze only stops it from
-leaving, and returning it is the bank's work. Never mention other people's names, accounts,
-balances or phone numbers, or how our system works."""
+Say only what the facts say. Frozen money can't be used by anyone: a freeze only stops it from
+leaving. Never promise that it will be returned: that is decided later. Never mention other people's
+names, accounts, balances or phone numbers, freeze ids, or how our system works."""
 
 WRITE_CLOSING = f"""You close a case at a fraud service for banks.
 
-message_to_caller: {TO_CUSTOMER} Tell them what was done,
-what was not possible, and what to do next.
+message_to_caller: {TO_CUSTOMER} Tell them what was done and what
+was not possible. They wrote to their own bank and you answer for it, so never tell them to contact
+or inform their bank, or to send something that they have sent already. End with one useful step
+for their safety that fits what happened, such as changing the PIN, removing an app, or filing a
+police report (GD) if they have none. Only if `freezes_lifted` names a freeze: say that its money
+never left their account and they can use it right away.
 
-report_to_bank: for a fraud officer, in English. In four to eight sentences: what was reported, what
-the records showed, each freeze with its account, amount and document, why it was or wasn't done,
-and what remains unsure."""
+report_to_bank: for a fraud officer, always in English with English digits. In four to eight
+sentences: what was reported, what the records showed, each freeze with its account, amount and
+document, why it was or wasn't done, and what remains unsure: only what `unsure_about` says, or
+nothing. The officer knows the bank's records but not us, so never write about "the facts", "the
+supplied records" or missing fields.
+Copy each number with the account that it belongs to: the sender's habits are not the receiver's."""
 
 WRITE_UPDATE = f"""You work at a fraud service for banks. {TO_CUSTOMER}"""
 

@@ -89,8 +89,7 @@ async def write_closing(why: Purpose, facts: dict[str, Any]) -> writing.Closing:
         return await writing.write_closing(why, facts)
     except NoAnswer:
         return writing.Closing(
-            message_to_caller="Apnar report amra dekhechi. Bank er shathe jogajog korun, ar apnar "
-            "PIN ba code kauke bolben na.",
+            message_to_caller="আপনার অভিযোগ আমরা দেখেছি। আপনার পিন বা কোড কাউকে বলবেন না।",
             report_to_bank=f"Outcome {facts['outcome']}. {facts.get('reason', '')} {NO_AI}",
         )
 
@@ -100,7 +99,7 @@ async def write_update(why: Purpose, facts: dict[str, Any]) -> str:
     try:
         return await writing.write_update(why, facts)
     except NoAnswer:
-        return "Dhonnobad. Apnar message amra peyechi."
+        return "ধন্যবাদ। আপনার বার্তা আমরা পেয়েছি।"
 
 
 @step
@@ -134,7 +133,7 @@ async def answer_question(
         return await writing.answer_question(why, facts)
     except NoAnswer:
         return writing.Reply(
-            answer="Ei proshner uttor ekhon dite parchi na. Apnar branch ba app e dekhun.", used=[]
+            answer="এই প্রশ্নের উত্তর এখন দিতে পারছি না। আপনার শাখায় বা ব্যাংকের অ্যাপে দেখুন।", used=[]
         )
 
 

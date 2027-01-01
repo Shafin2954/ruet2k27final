@@ -1,7 +1,7 @@
 """A theft case, from the report to the closing. One durable workflow for each case.
 
 It believes records before words: look up, judge, freeze what code allows, and keep watching until
-the run is nearly over, because money moves on and banks change their rules.
+the run is nearly over, because money moves on and banks change their rules. Closing is final.
 """
 
 from dataclasses import dataclass, field
@@ -26,6 +26,7 @@ from app.durable import crash_report
 SURE = 75  # act on the first look
 SURE_ENOUGH = 60  # act after hearing the caller's story
 CLOSE_BEFORE_END = timedelta(minutes=5)
+CLOSE_IF_SAFE = timedelta(minutes=12)  # leaves time to close even if we are restarted
 LOOK_AGAIN = timedelta(minutes=2)
 MAX_JUDGEMENTS = 8
 
@@ -245,8 +246,17 @@ class TheftCase:
 
     # --- the end ---
 
+    @property
+    def all_is_safe(self) -> bool:
+        """Every stolen taka is frozen for good, and no answer is on its way."""
+        return (
+            self.stolen
+            and not self.freezer.busy
+            and self.freezer.total_for_good >= self.trail.stolen
+        )
+
     def finished(self, now: datetime, ends: datetime) -> bool:
-        if now >= ends - CLOSE_BEFORE_END:
+        if now >= ends - (CLOSE_IF_SAFE if self.all_is_safe else CLOSE_BEFORE_END):
             return True
         if self.freezer.busy or self.freezer.held or not self.story_is_in:
             return False
@@ -352,6 +362,8 @@ def _closing_facts(work: TheftCase) -> dict[str, Any]:
         "customer_text": [message["text"] for message in work.messages],
         "write_in": work.messages[0]["reading"]["language"],
         "every_writer_owns_the_account": all(message["is_owner"] for message in work.messages),
+        "accounts_of_the_customer": work.victim_accounts,
+        "files_they_sent": [file.kind for file in work.interview.files],
         "what_it_was": verdict.matter if verdict else "We couldn't find the payment",
         "reason": verdict.reason if verdict else "",
         "unsure_about": verdict.unsure_about if verdict else None,
