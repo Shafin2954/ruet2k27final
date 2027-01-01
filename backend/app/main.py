@@ -12,6 +12,7 @@ from app.city.gateway import close_gateway, open_gateway
 from app.config import REPO_ROOT, get_settings
 from app.engine import resume_runs
 from app.events import router as events_router
+from app.portal import accounts, cases, library, overview
 from app.rules.warmup import learn_rules
 from app.store.database import close_database, open_database
 from app.website import Website
@@ -45,7 +46,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="Golden Hour", lifespan=lifespan)
-app.include_router(events_router)
+for router in (events_router, accounts.router, cases.router, library.router, overview.router):
+    app.include_router(router)
 
 
 @app.get("/health")

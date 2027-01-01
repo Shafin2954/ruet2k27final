@@ -21,7 +21,7 @@ Evidence = Literal["TRACE", "ACCOUNT_CHECK", "CALLER_STATEMENT", "POLICE_REPORT"
 CAREFUL = Model(MAIN.provider, MAIN.name, MAIN.input_price, MAIN.output_price, "high")
 FRAUD_WORDS = re.compile(r"freez|ফ্রিজ", re.IGNORECASE)
 _reading: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
-RULE_VERSION = "1"  # change it when the prompt or the schema changes, to read the rules again
+RULE_VERSION = "2"  # change it when the prompt or the schema changes, to read the rules again
 
 
 class FreezeRoute(BaseModel):
@@ -131,7 +131,9 @@ async def _read_or_reuse(bank: str, day: str, run_pk: int | None) -> Playbook:
 def _only_valid_routes(playbook: Playbook, documents: list[Document]) -> Playbook:
     valid = {document.id for document in documents}
     routes = [route for route in playbook.routes if route.basis in valid]
-    return playbook.model_copy(update={"routes": routes})
+    cited = [item for item in sorted(valid) if item in playbook.release_source]
+    release_source = cited[0] if cited else ""
+    return playbook.model_copy(update={"routes": routes, "release_source": release_source})
 
 
 def _fingerprint(documents: list[Document]) -> str:

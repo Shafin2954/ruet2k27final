@@ -1,33 +1,45 @@
-import { Link, Route, Routes } from 'react-router-dom'
+import { lazy, Suspense } from 'react'
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { Shell } from '@/components/shell'
+import { useSession } from '@/lib/session'
+import { ActivityPage, BanksPage, CostsPage, OverviewPage } from '@/pages/admin'
+import { Cases } from '@/pages/cases'
+import { Documents } from '@/pages/documents'
+import { Freezes } from '@/pages/freezes'
+import { Notices } from '@/pages/notices'
+import { SignIn } from '@/pages/sign-in'
+import { Waiting } from '@/pages/waiting'
 
-function Home() {
-  return (
-    <main className="mx-auto max-w-2xl p-8">
-      <h1 className="text-3xl font-bold">Golden Hour</h1>
-      <p className="mt-2 text-slate-600">Stops stolen money before it is cashed out.</p>
-      <nav className="mt-6 flex gap-4 text-indigo-700 underline">
-        <Link to="/admin">Admin panel</Link>
-        <Link to="/bank">Bank portal</Link>
-      </nav>
-    </main>
-  )
-}
-
-function NotBuiltYet({ title }: { title: string }) {
-  return (
-    <main className="mx-auto max-w-2xl p-8">
-      <h1 className="text-2xl font-bold">{title}</h1>
-      <p className="mt-2 text-slate-600">Not built yet.</p>
-    </main>
-  )
-}
+const CasePage = lazy(() => import('@/pages/case').then((page) => ({ default: page.CasePage })))
 
 export default function App() {
+  const { session, me } = useSession()
+  if (!session) return <SignIn />
+  if (me?.status !== 'APPROVED') return <Waiting />
+  const isAdmin = me.role === 'ADMIN'
   return (
-    <Routes>
-      <Route path="/" element={<Home />} />
-      <Route path="/admin" element={<NotBuiltYet title="Admin panel" />} />
-      <Route path="/bank" element={<NotBuiltYet title="Bank portal" />} />
-    </Routes>
+    <Suspense>
+      <Routes>
+        <Route element={<Shell />}>
+          <Route path="/cases" element={<Cases />} />
+          <Route path="/cases/:id" element={<CasePage />} />
+          <Route path="/documents" element={<Documents />} />
+          {isAdmin ? (
+            <>
+              <Route path="/overview" element={<OverviewPage />} />
+              <Route path="/banks" element={<BanksPage />} />
+              <Route path="/activity" element={<ActivityPage />} />
+              <Route path="/costs" element={<CostsPage />} />
+            </>
+          ) : (
+            <>
+              <Route path="/freezes" element={<Freezes />} />
+              <Route path="/notices" element={<Notices />} />
+            </>
+          )}
+          <Route path="*" element={<Navigate to={isAdmin ? '/overview' : '/cases'} replace />} />
+        </Route>
+      </Routes>
+    </Suspense>
   )
 }

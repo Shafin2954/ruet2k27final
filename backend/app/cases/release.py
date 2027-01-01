@@ -58,9 +58,13 @@ async def release_workflow(case: CaseRef, message_id: str, start_at: int) -> Non
             await close_case(desk, "RELEASE_REFUSED", facts | {"reason": reason}, accounts)
             return
 
-    lifted, reasons = [], []
+    lifted, reasons, traces = [], [], []
     for account, freeze in frozen:
-        done, reason = await _decide(desk, interview, records, message, account, freeze)
+        payment = _frozen_payment(
+            records.books[account["account_id"]], freeze["amount"], interview, message
+        )
+        traces += [payment["ref"]] if payment else []
+        done, reason = await _decide(desk, interview, records, message, account, freeze, payment)
         reasons.append(reason)
         if done:
             lifted.append(freeze["freeze_id"])
@@ -69,7 +73,7 @@ async def release_workflow(case: CaseRef, message_id: str, start_at: int) -> Non
     banks = {account["bank"] for account, _ in frozen}
     amount = sum(freeze["amount"] for _, freeze in frozen)
     await desk.describe(banks=banks, victim_account=accounts[0], frozen_amount=amount)
-    await close_case(desk, outcome, facts, [*accounts, *interview.statements])
+    await close_case(desk, outcome, facts, [*accounts, *traces, *interview.statements])
 
 
 async def _decide(
@@ -79,10 +83,10 @@ async def _decide(
     message: dict[str, Any],
     account: dict[str, Any],
     freeze: dict[str, Any],
+    payment: dict[str, Any] | None,
 ) -> tuple[bool, str]:
     """Judge one freeze, and lift it if it was a mistake. Returns (lifted, reason)."""
     account_id, bank = account["account_id"], account["bank"]
-    payment = _frozen_payment(records.books[account_id], freeze["amount"], interview, message)
     sender = payment.get("other") if payment else None
     now, _, _ = await desk.clock()
     made_for = await _freeze_owner(desk.run, freeze["freeze_id"])

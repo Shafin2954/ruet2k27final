@@ -16,6 +16,8 @@ class Settings(BaseSettings):
     database_url: str = ""
     gemini_api_key: str = ""
     openai_api_key: str = ""
+    supabase_url: str = ""
+    supabase_publishable_key: str = ""
 
     @property
     def async_database_url(self) -> str:

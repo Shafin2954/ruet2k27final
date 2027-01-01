@@ -255,3 +255,17 @@ class Correction(Base):
     lesson: Mapped[str] = mapped_column(Text)
     written_by: Mapped[str] = mapped_column(String(200))
     created_at: Mapped[datetime] = mapped_column(default=utc_now)
+
+
+class Member(Base):
+    """A person who can sign in. Supabase checks the password; this row says what they may see."""
+
+    __tablename__ = "members"
+
+    user_id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    email: Mapped[str] = mapped_column(String(200))
+    role: Mapped[str] = mapped_column(String(10), default="BANK")  # BANK or ADMIN
+    bank: Mapped[str | None] = mapped_column(String(10), index=True)
+    status: Mapped[str] = mapped_column(String(10), default="PENDING")
+    created_at: Mapped[datetime] = mapped_column(default=utc_now)
+    decided_at: Mapped[datetime | None]

@@ -1,0 +1,18 @@
+# Render Blueprint. `sync: false` values are typed into the dashboard and never stored in git.
+services:
+  - type: web
+    name: golden-hour
+    runtime: docker
+    region: singapore # next to the Supabase database
+    plan: starter # always on: a sleeping server would miss the first events of a run
+    numInstances: 1
+    healthCheckPath: /health
+    autoDeployTrigger: "off" # no change after 4:00 PM by accident
+    envVars:
+      - { key: CITY_URL, sync: false }
+      - { key: CITY_KEY, sync: false }
+      - { key: DATABASE_URL, sync: false }
+      - { key: OPENAI_API_KEY, sync: false }
+      - { key: GEMINI_API_KEY, sync: false }
+      - { key: SUPABASE_URL, sync: false }
+      - { key: SUPABASE_PUBLISHABLE_KEY, sync: false }
