@@ -57,4 +57,13 @@ only, because each run is worked on by one process. An uptime monitor calls `/he
 [Lucide](https://lucide.dev/) icons, [Sonner](https://sonner.emilkowal.ski/), and the Geist font.
 
 ## AI tools used
-- Claude Code (Claude Opus 5.6): coding assistant.
+**To build it**
+- Claude Code (Claude Opus 5.6): coding assistant for the code, tests and documents.
+
+**Inside the product**, each one only if the one before it fails or is too slow:
+1. OpenAI `gpt-5.6-luna`: reads messages and attached files, reads the banks' rules, judges thefts and releases, and writes
+   the replies.
+2. OpenAI `gpt-5.4-mini`: second choice for all of that.
+3. Google `gemini-3.5-flash-lite`: backup from another company, for when OpenAI is down.
+
+The models only propose. Our code checks each proposal before any money is frozen or released.
