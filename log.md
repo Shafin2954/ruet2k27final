@@ -269,3 +269,26 @@ Two refusals, 14 minutes lost. The money was still there, but with a faster thie
 
 **A judge may ask**
 - *Why wait, when every minute counts?* A wrong desk costs about seven minutes. Waiting costs at most half a minute.
+
+---
+
+## Step 10: Pulling the plug in the middle of a run
+
+**What we did**
+We played a full problem on a practice database of the same kind as the real one (Postgres). Twice we killed our service
+without warning, once while two requests were waiting for a bank's answer. Each time we started it again.
+
+**What happened**
+It was back after 8 and 12 seconds and went on where it had stopped. All 5 cases agree with the city's records, and no
+freeze was asked for twice.
+
+**Why it works**
+Every step is written to the database before we go on, like ticking off a checklist. The new copy reads the list and does
+only what isn't ticked. We use DBOS for this, a ready-made library, instead of writing our own.
+
+**A judge may ask**
+- *What if it dies after asking the bank, but before ticking it off?* Then we don't know whether the bank heard us. For a
+  freeze, we look at the city's list of requests, and ask again only if ours isn't there. A harmless request, such as a
+  question to the caller, is simply sent again with the same number (an "Idempotency-Key").
+- *Why not use that number for freezes too?* We do send it, but the city promises to recognise a repeat only "if the bank
+  recognises" it. With money we don't rely on an "if".

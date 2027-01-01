@@ -2,17 +2,21 @@
 
 BLIND_URL says where the service is, BLIND_PROBLEMS which problems to play (`D1` unless set),
 and BLIND_SPEED how many real seconds a city minute lasts (3 unless set).
+With BLIND_STORIES, a folder that `play.py --save` filled, the saved runs are checked instead.
 """
 
+import json
 import os
 import re
 from collections import Counter
+from pathlib import Path
 
 import pytest
 from blind_city import city_client, full_story, read, start_run, team_url, wait_for_end
 
 URL = os.environ.get("BLIND_URL", "")
-PROBLEMS = os.environ.get("BLIND_PROBLEMS", "D1").split()
+SAVED = sorted(map(str, Path(os.environ.get("BLIND_STORIES", "nowhere")).glob("*.json")))
+PROBLEMS = SAVED or os.environ.get("BLIND_PROBLEMS", "D1").split()
 SPEED = int(os.environ.get("BLIND_SPEED", "3"))
 pytestmark = pytest.mark.skipif(not URL, reason="BLIND_URL is not set")
 
@@ -23,9 +27,11 @@ PREFIX = {"BC": "BCB", "DW": "DOEL", "NB": "NEON", "OH": "OHB", "SK": "SKY"}
 HELD = {"RECOVERED", "PARTIAL"}
 
 
-@pytest.fixture(scope="module", params=PROBLEMS)
+@pytest.fixture(scope="module", params=PROBLEMS, ids=lambda name: Path(name).stem)
 def story(request) -> dict:
     """What the city saw in one run of the problem."""
+    if SAVED:
+        return json.loads(Path(request.param).read_text(encoding="utf-8"))
     with city_client() as client:
         run = start_run(client, request.param, team_url(URL), SPEED)
         wait_for_end(client, run)
