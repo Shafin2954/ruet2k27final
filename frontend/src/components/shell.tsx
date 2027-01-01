@@ -9,6 +9,7 @@ import {
   Megaphone,
   ShieldCheck,
   Snowflake,
+  Workflow,
 } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { Logo } from '@/components/logo'
@@ -21,6 +22,7 @@ const BANK_PAGES = [
   { to: '/freezes', label: 'Freezes', icon: Snowflake },
   { to: '/notices', label: 'Notices', icon: Megaphone },
   { to: '/documents', label: 'Documents', icon: BookOpenText },
+  { to: '/p', label: 'How it works', icon: Workflow },
 ]
 
 const ADMIN_PAGES = [
@@ -31,6 +33,7 @@ const ADMIN_PAGES = [
   { to: '/costs', label: 'AI costs', icon: Coins },
   { to: '/security', label: 'Security', icon: ShieldCheck },
   { to: '/documents', label: 'Documents', icon: BookOpenText },
+  { to: '/p', label: 'How it works', icon: Workflow },
 ]
 
 export function Shell() {

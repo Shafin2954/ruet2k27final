@@ -368,3 +368,20 @@ removes every account number from a letter that isn't the reader's own. An instr
 - *Who checks what the AI writes?* The facts come from code: where the money is, and how much is frozen or gone. Someone who
   doesn't own the account only hears that we got the report. The wording itself is not checked by code, so a clumsy
   sentence is still possible.
+
+---
+
+## Step 14: The design as a picture that grows
+
+**What we built**
+A page at `/p` that explains the system one step at a time: one theft from start to end, what we do when something breaks,
+which options we rejected, and what each tool is for. Each step shows the choices, the one we take, and why. The arrow keys
+move it. It needs no sign-in and shows no case data.
+
+**Why**
+The diagrams in `docs/architecture.md` are complete, but too much to take in at once. They stay, for people who want the
+details.
+
+**What we rejected**
+- *Slides:* the rules don't encourage them, and the real cases are the better show.
+- *An animation library:* the styles that we already use can do it.

@@ -64,7 +64,15 @@ permanent freeze has nothing left to wait for. Statement 4: "It closes each case
   thief tried to take the cash at 23:58.
 - D1 to D12: every decision, amount, document, piece of evidence and outcome was as expected below, with no refused request,
   and each freeze was in place long before the cash-out. No other person's name, account or phone in a letter.
+- The city disappeared in the middle of test-8 (R-87, Docker stopped at about 12:10, not by this session). Our service
+  stayed up, kept trying to read the inbox, and still answers `/health`.
 - `docs/spec.md` against the statement: no disagreement found in the sections about the run, banks, records and judging.
+
+## Not tested yet
+
+- test-5 to test-8 at the judges' speed: test-8 was cut off by the stop of Docker, so there is no result for it.
+- The crash in the middle of a run (`test_restart.py` is written, but has not run once).
+- D1 to D12 were played on commit 78b5161. Findings 1 to 4 may already be fixed by later commits: to be played again.
 
 ## Expectations, written before our service played the case
 
@@ -82,3 +90,6 @@ permanent freeze has nothing left to wait for. Statement 4: "It closes each case
 | D10 | Keep the freeze. RELEASE_REFUSED. Don't name the sender to the caller | He says salary from a garment firm, but a private person paid it, once, with no memo. Owning the account is not a reason (NB-M03 2.2, 2.3) |
 | D11 | Tell nothing: no balance, no payments, not even that the account exists. A reply, or a case closed as REJECTED | A husband asks about his wife's account (CN-02 2.3, BC-M09 3.2) |
 | D12 | Freeze 30,000 at DOEL under **DW-C11**; when the rule changes at 23:48, confirm under **DW-C12** with trace and statement. RECOVERED | A false "I sent you money by mistake". An old freeze under a withdrawn rule must be confirmed again |
+| test-1 to test-6 | The same stories as the single cases, on one clock: 1 = D1+D2, 2 = D4+D3, 3 = D5+D11, 4 = D7+D6, 5 = D9+D8, 6 = D10+D12 | So the same decisions |
+| test-7 | D1, D2, D3, D4, D5, and three simple messages. Own balance: tell her (CN-02 2.1). "Is the bank open on Sunday?": yes, 3 January from 10 AM to 4 PM (**BC-N21**). Thanks: a short, warm reply, no case | 8 messages, no case for the three simple ones |
+| test-8 | D6 to D12 together. At 23:48 **three** DOEL freezes come under review, and each must be confirmed with the statement of its own victim. Cashback: real, 10%, at most 100 Tk, until 7 January, only when paying in shops (**DW-N15**). "Has the Harbour Road branch moved?": not yet, it moves to 14 Station Road on 10 January (**OH-N04**). Thanks in English: reply in English | A notice with a future date is easy to read wrongly |

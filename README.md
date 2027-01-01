@@ -42,6 +42,8 @@ only, because each run is worked on by one process. An uptime monitor calls `/he
 - Stop: Render dashboard → golden-hour → Suspend. Restart: Resume, or Manual Deploy → Restart service.
 - After a restart it continues by itself: nothing needs to be cleaned or started by hand.
 
+**How it works, step by step:** https://golden-hour-bw4e.onrender.com/p (no sign-in needed)
+
 ## Optional tasks
 | Task | How to check it |
 |---|---|
