@@ -11,6 +11,7 @@ from app.cases.files import CaseRef, freeze_owner
 from app.cases.freezing import HOLDS_MONEY
 from app.cases.identity import hear_answers, passes_full_check
 from app.cases.interview import Interview
+from app.cases.lessons import lessons_about, show_lessons
 from app.cases.planner import EvidenceBag
 from app.cases.records import Records
 from app.durable import crash_report, step
@@ -110,12 +111,13 @@ async def _decide(
         ][:12],
         "account": records.profile(account_id),
         "the_banks_condition": playbook.release_conditions if playbook else None,
-        "corrections_by_bank_officers": await thinking.corrections("RELEASE"),
+        "corrections_by_bank_officers": await lessons_about("RELEASE"),
     }
     why = thinking.purpose("judge release", desk.run, desk.case, desk.message_id)
     verdict = await thinking.judge_release(why, facts)
     release = verdict.decision == "RELEASE" and verdict.confidence >= SURE_ENOUGH and payment
     document = [playbook.release_source] if playbook else []
+    await show_lessons(desk, facts["corrections_by_bank_officers"], verdict.lessons_used)
     await desk.note(
         "JUDGE",
         f"{'The freeze was a mistake' if release else 'The freeze stays'} "

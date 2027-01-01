@@ -77,3 +77,15 @@ def test_money_that_goes_round_in_a_circle_ends():
 
 def test_accounts_we_still_need_are_listed():
     assert follow([THEFT], {}).missing == {"mule"}
+
+
+def test_frozen_money_has_not_left_when_the_thief_takes_out_their_own():
+    books = {"mule": [out("T2", "23:03", CASH, 20_000), out("T3", "23:50", CASH, 30_000)]}
+    trail = follow([THEFT], books, frozen={"mule": 30_000})
+    assert (trail.cashed_out, trail.holdings["mule"].still_there) == (20_000, 30_000)
+    assert [hop.amount for hop in trail.hops] == [50_000, 20_000]
+
+
+def test_frozen_money_is_not_chased_into_the_next_account():
+    books = {"mule": [out("T2", "23:50", "friend", 50_000)], "friend": []}
+    assert "friend" not in follow([THEFT], books, frozen={"mule": 50_000}).holdings

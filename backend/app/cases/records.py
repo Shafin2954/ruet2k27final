@@ -54,11 +54,11 @@ class Records:
             if added:
                 await self._name_receivers(account_id)
 
-    async def follow(self, stolen_refs: list[str]) -> Trail:
+    async def follow(self, stolen_refs: list[str], frozen: dict[str, int]) -> Trail:
         """Follow stolen transfers, looking up every account they reach."""
         stolen = [t for ref in stolen_refs if (t := await self.transfer(ref)) is not None]
         while True:
-            trail = follow(stolen, self.books)
+            trail = follow(stolen, self.books, frozen)
             unseen = [item for item in sorted(trail.missing) if item not in self.accounts]
             if not unseen:
                 return trail

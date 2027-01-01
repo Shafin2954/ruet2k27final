@@ -3,6 +3,7 @@ import {
   Eye,
   FileSearch,
   Gavel,
+  GraduationCap,
   Link2,
   MessageCircleQuestion,
   MessageSquareText,
@@ -23,6 +24,7 @@ const ICONS: Record<string, LucideIcon> = {
   ANSWER: MessageSquareText,
   READ: FileSearch,
   JUDGE: Scale,
+  LESSON: GraduationCap,
   REQUEST: Snowflake,
   FROZEN: Snowflake,
   CONFIRM: Gavel,
@@ -32,7 +34,7 @@ const ICONS: Record<string, LucideIcon> = {
   LINK: Link2,
 }
 
-const MAIN_MOMENTS = new Set(['JUDGE', 'FROZEN', 'CONFIRMED', 'RELEASED', 'CLOSE'])
+const MAIN_MOMENTS = new Set(['LESSON', 'JUDGE', 'FROZEN', 'CONFIRMED', 'RELEASED', 'CLOSE'])
 
 /** Every step of a case, with the reason, the documents and the evidence behind it. */
 export function Timeline({ steps }: { steps: Step[] }) {

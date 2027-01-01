@@ -183,3 +183,37 @@ that got four new questions while the office still hands out the old paper.
 **A judge may ask**
 - *How do you know that it works where it is deployed?* We don't trust the laptop: we play the full problems against the real
   database at judging speed.
+
+---
+
+## Step 7: Two full problems at judging speed, and what we found when we didn't trust "RECOVERED"
+
+**What we tested**
+- Both big practice problems at the same time, at judging speed, on the real database: 15 cases. We compared every closed
+  case with the city's own records: all outcomes and amounts agree. AI cost: about 4 US cents.
+- With a broken OpenAI key, Gemini reads the message. With both broken, simple rules take over.
+
+**What we found: the thief's own money**
+One case said "all frozen", while its money map said "taken out as cash". Both came from us, so one was wrong. Think of a
+jar with 50 stolen coins and 67 of the thief's own. We locked 50 coins. Later the thief took 50 from the rest. We counted
+those as the stolen ones, because we assumed that the newest money leaves first. Our letters then told customers that
+money was gone when it was safe.
+
+**What we changed**
+- Money that we hold frozen can't count as having left. We also no longer follow the thief's own money to other people.
+- **Officer corrections are now visible.** Before, the AI read them in silence. Now it must name the lessons that it
+  followed, and the later case shows a step with the lesson and the bank that it came from.
+- A phone number typed into a correction is hidden before it is saved.
+
+**What we rejected**
+- *Searching for similar cases with embeddings:* there will be few corrections. The AI gets the latest 20 with a line about
+  each earlier case, and picks those that fit.
+
+**A judge may ask**
+- *What if an officer teaches it something wrong?* A lesson can't freeze anything. It only informs the AI's opinion; the
+  bank's rules, the evidence and the amounts are still checked by code. And the case shows which lesson was used.
+- *Can banks see each other's lessons?* Yes, the lesson and the bank's name, when it was used in a case they can open.
+  That's why the form asks for a general lesson without names.
+
+**Not done yet**
+- If the AI says that it used a lesson, we believe it. We can't prove that the lesson changed its mind.

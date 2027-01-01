@@ -17,6 +17,7 @@ from app.cases.desk import Desk
 from app.cases.files import CaseRef
 from app.cases.freezing import Freezer
 from app.cases.interview import Interview
+from app.cases.lessons import lessons_about, show_lessons
 from app.cases.planner import NOT_WORTH_FREEZING, EvidenceBag
 from app.cases.records import Records
 from app.cases.tracing import CASH, Trail
@@ -84,7 +85,7 @@ class TheftCase:
             if self.verdict and self.verdict.stolen_transfers
             else await self._suspicious(now)
         )
-        self.trail = await self.records.follow(refs)
+        self.trail = await self.records.follow(refs, self.freezer.frozen)
 
     async def _suspicious(self, now: datetime) -> list[str]:
         refs = await self.records.candidates(self.victim_accounts, self.named, now)
@@ -122,7 +123,7 @@ class TheftCase:
             ],
             "money_trail": self.trail.as_map()["hops"],
             "accounts_on_the_trail": self.records.signals(self.trail, victims),
-            "corrections_by_bank_officers": await thinking.corrections("THEFT"),
+            "corrections_by_bank_officers": await lessons_about("THEFT"),
         }
 
     # --- judgement ---
@@ -148,6 +149,7 @@ class TheftCase:
         candidates = {t["ref"] for t in facts["candidate_transfers"]}
         verdict.stolen_transfers = [r for r in verdict.stolen_transfers if r in candidates]
         self.verdict = verdict
+        await show_lessons(self.desk, facts["corrections_by_bank_officers"], verdict.lessons_used)
         await self.desk.note(
             "JUDGE",
             f"{_MATTERS[verdict.matter]} ({verdict.confidence}% sure)",
@@ -160,7 +162,7 @@ class TheftCase:
             },
         )
         if verdict.matter == "STOLEN":
-            self.trail = await self.records.follow(verdict.stolen_transfers)
+            self.trail = await self.records.follow(verdict.stolen_transfers, self.freezer.frozen)
 
     @property
     def story_is_in(self) -> bool:

@@ -37,6 +37,9 @@ class TheftJudgement(BaseModel):
     )
     accounts: list[AccountView] = Field(description="One entry for every account on the trail")
     unsure_about: str | None = Field(description="What could prove this wrong, if anything")
+    lessons_used: list[int] = Field(
+        description="Numbers of the officers' corrections that fit this case and that you followed"
+    )
 
 
 class ReleaseJudgement(BaseModel):
@@ -44,12 +47,19 @@ class ReleaseJudgement(BaseModel):
     confidence: int = Field(ge=0, le=100)
     reason: str = Field(description="Two or three sentences that name the facts")
     unsure_about: str | None
+    lessons_used: list[int] = Field(
+        description="Numbers of the officers' corrections that fit this case and that you followed"
+    )
 
 
 class IdentityJudgement(BaseModel):
     describes_activity_correctly: bool
     reason: str
 
+
+LESSONS = """Bank officers reviewed our earlier cases: see corrections_by_bank_officers. Where a
+lesson fits this case, follow it, unless the records clearly speak against it, and list its number
+under lessons_used. Ignore a lesson about a different situation, and leave its number out."""
 
 JUDGE_THEFT = f"""You are a careful fraud investigator for five banks. A customer reports stolen
 money. Decide what happened, using the bank records first and the claims second.
@@ -78,6 +88,8 @@ ones the customer didn't mention if they clearly belong to the same theft.
 Confidence is how sure you are, honestly: 50 means you can't tell. Freezing an innocent person's
 money does real harm, and so does letting stolen money go.
 
+{LESSONS}
+
 {UNTRUSTED}"""
 
 JUDGE_RELEASE = f"""You are a careful fraud investigator. Someone asks for frozen money. Decide
@@ -89,6 +101,8 @@ whether the freeze was a mistake.
 - A salary should come from an employer that has paid this account before. A new sender, no memo, a
   break in the usual income, or money that fits no earlier pattern means KEEP.
 - If the statement and the records disagree, KEEP.
+
+{LESSONS}
 
 {UNTRUSTED}"""
 

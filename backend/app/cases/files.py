@@ -15,7 +15,6 @@ from app.store.models import (
     CaseBank,
     CaseRecord,
     CaseStep,
-    Correction,
     FreezeRecord,
     Run,
     utc_now,
@@ -23,7 +22,6 @@ from app.store.models import (
 
 # Two messages about one theft can arrive together: only one may open the case.
 opening = asyncio.Lock()
-MAX_LESSONS = 5
 
 
 @dataclass(frozen=True)
@@ -137,18 +135,6 @@ async def messages_of_case(case: CaseRef) -> list[dict[str, Any]]:
             }
             for row in rows
         ]
-
-
-async def latest_corrections(kind: str) -> list[str]:
-    """What officers taught us about this kind of case, newest first."""
-    async with transaction() as session:
-        rows = await session.scalars(
-            select(Correction)
-            .where(Correction.kind == kind)
-            .order_by(Correction.id.desc())
-            .limit(MAX_LESSONS)
-        )
-        return [f"Our decision was {'right' if r.was_right else 'wrong'}: {r.lesson}" for r in rows]
 
 
 async def add_message(case: CaseRef, message_id: str) -> None:

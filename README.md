@@ -34,6 +34,8 @@ Needs Python 3.12 with [uv](https://docs.astral.sh/uv/), Node 20+ and Docker (fo
 Nobody can become an admin from the browser.
 
 ## Deploy, stop and restart
+Live site: https://golden-hour-bw4e.onrender.com. Event API: https://golden-hour-bw4e.onrender.com/events
+
 `render.yaml` describes the service: one Docker image, one instance, next to the database in Singapore. Run **one** instance
 only, because each run is worked on by one process. An uptime monitor calls `/health`, so the free plan doesn't sleep.
 
@@ -45,7 +47,7 @@ only, because each run is worked on by one process. An uptime monitor calls `/he
 |---|---|
 | Linked cases | Open a case whose money meets another's, or a second report of a theft: see "Linked cases" |
 | Money map | Open any theft case: "Where the money went" |
-| Officer corrections | As a bank officer, open a closed case: "Was this decision right?". Later judgements read the lesson |
+| Officer corrections | As a bank officer, open a closed case: "Was this decision right?". A later, similar case then shows the step "Used what an officer of … taught us", with the lesson |
 | Private logs | Phone numbers become labels in `backend/app/privacy.py` before anything is stored or logged |
 
 ## Built with

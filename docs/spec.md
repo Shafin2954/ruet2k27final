@@ -9,6 +9,10 @@ bank's rule, act (freeze, release, refuse or answer), explain and record why.
 ## Dates and deadlines (§13)
 Build 8:30 AM to 1:00 PM and 2:30 to 4:00 PM, 1 Jan 2027. **4:00 PM: no more changes**, only restarts.
 
+**The Evaluator (§11):** the organisers email its URL and our key some time before 4:00 PM. Set both on the deployment as
+`CITY_URL` and `CITY_KEY`, and check them with `GET /v1/documents`. The key differs from the Test Runner's. Events only start
+after submissions close, so we can't rehearse a run with it.
+
 ## The run (§4)
 1. Each connected bank sends us a token; we send it back. The clock starts when all are connected.
 2. Messages arrive as events. Answer `200` within 5 seconds, work afterwards (§15).

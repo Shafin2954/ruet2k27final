@@ -83,6 +83,11 @@ class Freezer:
         )
 
     @property
+    def frozen(self) -> dict[str, int]:
+        """What we hold in each account."""
+        return {f.account_id: self.secured(f.account_id) for f in self.held.values()}
+
+    @property
     def total_for_good(self) -> int:
         return sum(self.secured(item, True) for item in {f.account_id for f in self.held.values()})
 

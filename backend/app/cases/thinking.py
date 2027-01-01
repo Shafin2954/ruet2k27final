@@ -6,7 +6,6 @@ from typing import Any
 
 from app.ai import judge, reading, writing
 from app.ai.llm import NoAnswer, Purpose
-from app.cases import files
 from app.cases.files import CaseRef, RunRef
 from app.city.client import CityError
 from app.city.gateway import city_for
@@ -70,6 +69,7 @@ async def judge_release(why: Purpose, facts: dict[str, Any]) -> judge.ReleaseJud
             confidence=30,
             reason="Nobody could compare the statement with the records, so the freeze stays.",
             unsure_about=NO_AI,
+            lessons_used=[],
         )
 
 
@@ -148,11 +148,6 @@ async def apply_rule_change(run: RunRef, event: dict[str, Any]) -> None:
     await library.apply_rule_change(run.pk, run.run_id, await city_for(run.pk), event)
 
 
-@step
-async def corrections(kind: str) -> list[str]:
-    return await files.latest_corrections(kind)
-
-
 def _theft_by_rules(facts: dict[str, Any]) -> judge.TheftJudgement:
     """Believe a report about a payment to a stranger, but not one about a known receiver."""
     reported = [t for t in facts["candidate_transfers"] if t["named_by_caller"]]
@@ -174,4 +169,5 @@ def _theft_by_rules(facts: dict[str, Any]) -> judge.TheftJudgement:
             for account in facts["accounts_on_the_trail"]
         ],
         unsure_about=NO_AI,
+        lessons_used=[],
     )

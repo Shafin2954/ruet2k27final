@@ -1,7 +1,8 @@
 """Follows stolen money from account to account, using only bank records.
 
 The newest money leaves first: once stolen money reaches an account, what goes out next is counted
-as stolen until it is used up. Small everyday payments are skipped, so a shop that sold a thief a
+as stolen until it is used up. Money that we hold frozen hasn't left: whatever leaves the account
+beside it was the owner's own. Small everyday payments are skipped, so a shop that sold a thief a
 snack never becomes part of the trail.
 """
 
@@ -76,11 +77,15 @@ class Trail:
         }
 
 
-def follow(stolen: list[dict[str, Any]], books: dict[str, list[dict[str, Any]]]) -> Trail:
+def follow(
+    stolen: list[dict[str, Any]],
+    books: dict[str, list[dict[str, Any]]],
+    frozen: dict[str, int] | None = None,
+) -> Trail:
     """Follow the stolen transfers through the account books we have.
 
     `books` holds each account's list of transfers. Accounts whose book we still need are in
-    `missing`: fetch them and call this again.
+    `missing`: fetch them and call this again. `frozen` is what we hold in each account.
     """
     trail = Trail(stolen=sum(transfer["amount"] for transfer in stolen))
     # (time, 0 for arriving or 1 for leaving, ref, sender, receiver, receiver's bank, amount)
@@ -94,7 +99,7 @@ def follow(stolen: list[dict[str, Any]], books: dict[str, list[dict[str, Any]]])
     while queue:
         at, leaving, ref, sender, receiver, bank, amount = heapq.heappop(queue)
         if leaving:
-            amount = _stolen_part(trail.holdings[sender], amount)
+            amount = _stolen_part(trail.holdings[sender], amount, (frozen or {}).get(sender, 0))
             if amount == 0:
                 continue
             _leave(trail.holdings[sender], receiver, amount, at)
@@ -118,9 +123,10 @@ def follow(stolen: list[dict[str, Any]], books: dict[str, list[dict[str, Any]]])
     return trail
 
 
-def _stolen_part(holding: Holding, amount: int) -> int:
+def _stolen_part(holding: Holding, amount: int, frozen: int) -> int:
     smallest = max(SMALLEST_HOP, SMALLEST_SHARE * holding.received)
-    return min(amount, holding.still_there) if amount >= smallest else 0
+    free = max(holding.still_there - frozen, 0)
+    return min(amount, free) if amount >= smallest else 0
 
 
 def _leave(holding: Holding, receiver: str | None, amount: int, at: str) -> None:

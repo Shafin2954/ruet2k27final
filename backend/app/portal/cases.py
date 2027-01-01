@@ -8,6 +8,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.portal.access import ApprovedMember, BankMember
+from app.privacy import hide_phones
 from app.store.database import transaction
 from app.store.models import (
     CallerMessage,
@@ -107,7 +108,7 @@ async def correct(viewer: BankMember, case_pk: int, request: CorrectionRequest) 
                 bank=viewer.bank,
                 kind=case.kind,
                 was_right=request.was_right,
-                lesson=request.lesson.strip(),
+                lesson=hide_phones(request.lesson.strip()),
                 written_by=viewer.email,
             )
         )
