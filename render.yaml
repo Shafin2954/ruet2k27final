@@ -4,7 +4,7 @@ services:
     name: golden-hour
     runtime: docker
     region: singapore # next to the Supabase database
-    plan: starter # always on: a sleeping server would miss the first events of a run
+    plan: free # sleeps after 15 quiet minutes, so an uptime monitor calls /health
     numInstances: 1
     healthCheckPath: /health
     autoDeployTrigger: "off" # no change after 4:00 PM by accident

@@ -82,9 +82,9 @@ async def read_case(viewer: ApprovedMember, case_pk: int) -> dict[str, Any]:
         return _summary(case, run.run_id, banks, cost) | {
             "message_to_caller": case.message_to_caller,
             "report_to_bank": case.report_to_bank,
-            "money_map": case.money_map,
+            "money_map": _money_map(case, viewer),
             "messages": [_message(row, viewer) for row in messages],
-            "steps": [_step(row) for row in steps],
+            "steps": [_step(row, viewer) for row in steps],
             "freezes": [freeze_view(row, case) for row in freezes],
             "linked": await _linked(session, viewer, case),
             "corrections": [
@@ -243,12 +243,26 @@ def _message(row: CallerMessage, viewer: Member) -> dict[str, Any]:
     }
 
 
-def _step(row: CaseStep) -> dict[str, Any]:
+def _may_see(viewer: Member, bank: str | None) -> bool:
+    return viewer.role == "ADMIN" or bank in (None, viewer.bank)
+
+
+def _money_map(case: CaseRecord, viewer: Member) -> dict[str, Any]:
+    """The whole trail, but a balance only to the bank that holds the account."""
+    holdings = [
+        holding if _may_see(viewer, holding["bank"]) else holding | {"still_there": None}
+        for holding in case.money_map.get("holdings", [])
+    ]
+    return case.money_map | {"holdings": holdings}
+
+
+def _step(row: CaseStep, viewer: Member) -> dict[str, Any]:
+    """Another bank's step without its reason, which describes that bank's customer."""
     return {
         "id": row.id,
         "kind": row.kind,
         "title": row.title,
-        "reason": row.reason,
+        "reason": row.reason if _may_see(viewer, row.bank) else None,
         "doubt": row.doubt,
         "ok": row.ok,
         "bank": row.bank,

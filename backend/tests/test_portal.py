@@ -17,7 +17,17 @@ async def portal(database):
         run = Run(server="http://city.test", run_id="R-1")
         session.add(run)
         await session.flush()
-        case = CaseRecord(run_pk=run.id, city_case_id="K-1", kind="THEFT", status="CLOSED")
+        holdings = [
+            {"account_id": account, "bank": bank, "still_there": 700}
+            for account, bank in (("BC-1", "BCB"), ("NB-1", "NEON"))
+        ]
+        case = CaseRecord(
+            run_pk=run.id,
+            city_case_id="K-1",
+            kind="THEFT",
+            status="CLOSED",
+            money_map={"holdings": holdings},
+        )
         session.add(case)
         await session.flush()
         session.add_all([CaseBank(case_pk=case.id, bank=bank) for bank in ("BCB", "NEON")])
@@ -56,6 +66,12 @@ async def test_a_bank_sees_its_cases_but_only_its_own_freezes(portal):
     assert len((await portal("NEON", "GET", "/cases")).json()) == 1
     case = (await portal("NEON", "GET", "/cases/1")).json()
     assert [freeze["freeze_id"] for freeze in case["freezes"]] == ["FZ-NEON"]
+
+
+async def test_balances_are_shown_only_to_the_bank_that_holds_them(portal):
+    for who, seen in (("NEON", [None, 700]), ("boss", [700, 700])):
+        money_map = (await portal(who, "GET", "/cases/1")).json()["money_map"]
+        assert [holding["still_there"] for holding in money_map["holdings"]] == seen
 
 
 async def test_a_bank_that_a_case_does_not_concern_cannot_find_it(portal):

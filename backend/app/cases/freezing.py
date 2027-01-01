@@ -52,7 +52,6 @@ class Held:
     kind: str
     basis: str
     status: str
-    ends_at: datetime | None = None
     renew_at: datetime | None = None
     next_try: datetime | None = None
 
@@ -240,18 +239,16 @@ class Freezer:
             result["kind"],
             attempt.basis,
             "ACTIVE",
-            now + lasts if temporary else None,
             now + lasts * RENEW_AFTER if temporary else None,
         )
         self.held[held.freeze_id] = held
         self.tries[attempt.account_id] = 0
         await self._save(held)
-        until = f", until {held.ends_at:%H:%M} unless confirmed" if held.ends_at else ""
         renewed = "Renewed" if result.get("renewed") else "Frozen"
-        kind = held.kind.lower()
+        kind = "temporary, until it is confirmed" if temporary else "permanent"
         await self.desk.note(
             "FROZEN",
-            f"{renewed}: {attempt.amount:,} Tk on {attempt.account_id} ({kind}{until})",
+            f"{renewed}: {attempt.amount:,} Tk on {attempt.account_id} ({kind})",
             bank=bank,
             documents=[attempt.basis],
             evidence=attempt.evidence,
@@ -380,7 +377,7 @@ class Freezer:
         held = self.held[attempt.freeze_id]
         accepted = result["status"] == "ACCEPTED"
         if accepted:
-            held.kind, held.status, held.ends_at = "PERMANENT", "ACTIVE", None
+            held.kind, held.status, held.renew_at = "PERMANENT", "ACTIVE", None
             held.basis = attempt.basis
         elif result["reason"] == "FREEZE_ENDED":
             held.status = "LAPSED"

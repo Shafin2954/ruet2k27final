@@ -4,8 +4,8 @@ import { useMemo } from 'react'
 import { cityClock, taka } from '@/lib/format'
 import type { Freeze, MoneyMapData } from '@/lib/types'
 
-const COLUMN = 250
-const ROW = 110
+const COLUMN = 225
+const ROW = 100
 
 /** Who sent the stolen money to whom. Columns are steps away from the victim. */
 export function MoneyMap({ map, freezes }: { map: MoneyMapData; freezes: Freeze[] }) {
@@ -15,8 +15,9 @@ export function MoneyMap({ map, freezes }: { map: MoneyMapData; freezes: Freeze[
       <ReactFlow
         nodes={nodes}
         edges={edges}
+        className="light"
         fitView
-        fitViewOptions={{ maxZoom: 1 }}
+        fitViewOptions={{ maxZoom: 1, padding: 0.06 }}
         nodesConnectable={false}
         proOptions={{ hideAttribution: true }}
       >
@@ -38,6 +39,9 @@ function layOut(map: MoneyMapData, freezes: Freeze[]): { nodes: Node[]; edges: E
   const last = Math.max(0, ...[...depth.entries()].filter(([id]) => id !== 'CASH').map(([, d]) => d))
   if (depth.has('CASH')) depth.set('CASH', last + 1)
 
+  const arrived = new Map<string, string>()
+  for (const hop of hops) if (!arrived.has(hop.to)) arrived.set(hop.to, cityClock(hop.at))
+
   const filled: Record<number, number> = {}
   const nodes = [...depth.entries()].map(([id, column]): Node => {
     const row = (filled[column] = (filled[column] ?? -1) + 1)
@@ -58,11 +62,14 @@ function layOut(map: MoneyMapData, freezes: Freeze[]): { nodes: Node[]; edges: E
               {frozen
                 ? `${taka(frozen)} frozen`
                 : holding
-                  ? `${taka(holding.still_there)} still there`
+                  ? holding.still_there === null
+                    ? 'At another bank'
+                    : `${taka(holding.still_there)} still there`
                   : column === 0
                     ? 'Customer'
                     : 'Gone'}
             </p>
+            {arrived.has(id) && <p className="text-[11px] opacity-80">since {arrived.get(id)}</p>}
           </div>
         ),
       },
@@ -74,7 +81,7 @@ function layOut(map: MoneyMapData, freezes: Freeze[]): { nodes: Node[]; edges: E
     id: hop.ref,
     source: hop.sender,
     target: hop.to,
-    label: `${taka(hop.amount)} · ${cityClock(hop.at)}`,
+    label: taka(hop.amount),
     markerEnd: { type: MarkerType.ArrowClosed },
   }))
   return { nodes, edges }

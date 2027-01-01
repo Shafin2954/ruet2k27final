@@ -140,7 +140,7 @@
 }
 /* The money map: one look for each part an account played. */
 .money-node {
-  width: 176px;
+  width: 146px;
   border-radius: 10px;
   border: 1.5px solid var(--border);
   background: var(--card);
